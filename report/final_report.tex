@@ -5,6 +5,7 @@
 \graphicspath{{figures/}}
 \usepackage{xspace}
 \usepackage{tikz}
+\usepackage{algorithm,algpseudocode}
 \usetikzlibrary{arrows.meta}
 \definecolor{reportInk}{HTML}{182A38}
 \definecolor{reportBlue}{HTML}{3A5982}
@@ -257,21 +258,47 @@ LightGBM learns missing-value directions at tree splits. Descriptions, existing 
 \paragraph{Transferred sequence-gate score.}
 Our VisGate adaptation projects FashionCLIP image vectors with contrastive pretraining, learns item embeddings and a modality gate, and uses a Transformer trained on masked purchase sequences. We adapt the paper's leave-one-out setup to weekly data and freeze the model before the first LightGBM training week in each fold. The earlier validation cutoffs are July 1, July 15, July 29, and August 5 in fold order. Training uses 64 sampled negatives per batch. Early stopping uses the complete candidate lists of up to 16,000 validation buyers, with a 20-epoch cap and patience of five. One frozen score per candidate enters the common reranker. A second masked arm (M2) keeps VisGate on repeats, both visual blocks on variants, and FashionCLIP affinities on new-family pairs. This comparison measures transfer of the frozen score in this protocol.
 
-\begin{table}[t]
-\caption{Training and inference procedure for a single chronological fold. The primary evaluation uses the same candidate rows in each variant.}
-\label{tab:algorithm}
-\centering
-\begin{tabular}{@{}p{.96\columnwidth}@{}}
-\toprule
-\textbf{Algorithm 1. Familiarity-masked visual reranking} \\
-\midrule
-1. For each cutoff, build the nonvisual union from pre-cutoff transactions. \\
-2. Encode or load catalog images and descriptions. Build the personal and recent cohort profiles, and compute affinities on the union. Apply the mask in Equation~\ref{eq:mask}. \\
-3. Train on the four earlier weeks with all positives and sampled negatives. Select tree count on the next week with complete candidate lists. \\
-4. Score every pair in the subsequent target week. Return the highest-scoring twelve distinct candidates for each customer and evaluate against all their held-out articles. \\
-\bottomrule
-\end{tabular}
-\end{table}
+Algorithm~\ref{alg:fmvr} specifies the training, validation, and inference steps for FMVR.
+
+\begin{algorithm}[t]
+\caption{Familiarity-masked visual reranking for one fold}
+\label{alg:fmvr}
+\begin{algorithmic}[1]
+\Require Four training cutoffs $\mathcal{T}$, validation cutoff $t_v$, test cutoff $t_e$, run seed $\sigma$, and tree counts $\mathcal{G}=\{100,200,400\}$.
+\Require Pre-cutoff histories, frozen catalog embeddings, and training and validation purchase targets.
+\Ensure Top-12 list $L_{u,t_e}$ for each test buyer $u$.
+\Statex \textbf{Prepare fixed pools and masked features}
+\For{$t\in\mathcal{T}\cup\{t_v,t_e\}$}
+  \State Retrieve $C_{u,t}$ from $H_t$ for each buyer $u$.
+  \State Let $\mathcal{R}_t$ be all pairs $(u,i)$ with $i\in C_{u,t}$.
+  \If{$t\in\mathcal{T}$}
+    \State Label pairs by whether $i\in Y_{u,t}$.
+    \State Retain all positives and sample negatives with
+    \Statex \hspace{\algorithmicindent}\hspace{\algorithmicindent}probability $0.1$ using seed $\sigma$.
+  \EndIf
+  \ForAll{retained pairs $(u,i)$ in $\mathcal{R}_t$}
+    \State Compute features $x_{u,i,t}$ from $H_t$ and the catalog.
+    \State Apply the photo mask in Equation~\eqref{eq:mask}.
+  \EndFor
+\EndFor
+\Statex \textbf{Fit and select the tree count}
+\State Fit LightGBM $F$ on the retained training rows
+\Statex \hspace{\algorithmicindent}using seed $\sigma$ and $\max \mathcal{G}$ trees.
+\ForAll{$g\in\mathcal{G}$}
+  \State Use the first $g$ trees to score all validation pairs.
+  \State Let $m_g$ be validation \mapk after ranking each pool,
+  \Statex \hspace{\algorithmicindent}\hspace{\algorithmicindent}using all validation purchases as targets.
+\EndFor
+\State $g^\star\gets\min\bigl(\arg\max_{g\in\mathcal{G}}m_g\bigr)$.
+\Statex \textbf{Rank the held-out candidates}
+\ForAll{test buyers $u$}
+  \State Score all $i\in C_{u,t_e}$ with the first $g^\star$ trees of $F$.
+  \State $L_{u,t_e}\gets$ the first $\min(12,\lvert C_{u,t_e}\rvert)$ items
+  \Statex \hspace{\algorithmicindent}\hspace{\algorithmicindent}in descending score order.
+\EndFor
+\State \Return all lists $L_{u,t_e}$.
+\end{algorithmic}
+\end{algorithm}
 
 \subsection{Computational cost}
 Let $E$ be the number of historical events used to form profiles, $P$ the number of candidate pairs, and $D$ the embedding dimension. Each modality can accumulate cohort and personal weighted sums in $O(ED)$ time after the embeddings are cached. Scoring the similarities takes $O(PD)$ time, and tree inference is $O(PT\bar{h})$ for $T$ trees and average traversed depth $\bar{h}$. Sorting candidate lists costs $O(\sum_u |C_{u,t}|\log |C_{u,t}|)$ in the implemented evaluator. The ranker never materializes all user--catalog pairs. Embedding projection and materialization of pair features are the main additional costs of the multimodal variant. For the age-weight sweep, linearity allows each blend to reuse the personal, age, and global dot products while recomputing its exact cosine normalization.
