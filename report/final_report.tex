@@ -72,6 +72,8 @@ Two-stage recommenders retrieve a candidate set before applying a more detailed 
 
 Chronological evaluation reduces leakage from future interactions~\cite{leakage}, and sampling items for metric computation can change model comparisons~\cite{sampled}. We score every retrieved candidate and count unretrieved purchases as misses. Observed purchases depend on exposure as well as preference~\cite{exposure}, so the offline results describe the recovery of recorded purchases.
 
+Taken together, these lines of work leave open how much product photographs add beyond purchase history and catalog descriptions when every ranker scores the same candidate articles. We measure this contribution separately for exact repeats, familiar variants, and articles from unfamiliar product families. We then test whether masking photo features for exact repeats during both training and scoring improves the final ranking.
+
 \section{Problem Formulation}
 \label{sec:problem-formulation}
 \subsection{Weekly recommendation task}
