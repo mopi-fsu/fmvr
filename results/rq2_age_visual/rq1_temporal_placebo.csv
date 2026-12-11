@@ -1,0 +1,6 @@
+variant,balanced_accuracy,balanced_accuracy_delta,ci95_low,ci95_high
+metadata_text,0.30325,,,
+metadata_text_image,0.3061,,,
+metadata_text_shuffled_image_mean,0.28730000000000006,,,
+real_minus_text,,0.00285,-0.0029012499999999997,0.00875
+real_minus_shuffled_image,,0.0188,0.013589999999999998,0.023979999999999994

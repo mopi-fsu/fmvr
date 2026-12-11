@@ -1,0 +1,33 @@
+{
+  "implementation": "VisGate reimplementation adapted to weekly candidate reranking",
+  "validation": "2020-09-09",
+  "test": "2020-09-16",
+  "seed": 0,
+  "epochs": 10,
+  "patience": 3,
+  "dimension": 256,
+  "batch": 128,
+  "negatives": 64,
+  "projector_steps": 1500,
+  "validation_users": 16000,
+  "test_users": 0,
+  "train_users": 0,
+  "lr": 0.0003,
+  "penalty": 0.01,
+  "device": "cuda",
+  "threads": 8,
+  "best_epoch": 10,
+  "validation_map12": 0.012078626665948939,
+  "test_buyers": 68984,
+  "test_candidates": 11786399,
+  "test_candidate_positives": 36346,
+  "training_sequences": 876179,
+  "elapsed_seconds": 1123.9854432232678,
+  "metrics": {
+    "MAP": 0.010382626447309267,
+    "NDCG": 0.019160016401571514,
+    "P": 0.006918270903397889,
+    "R": 0.03276475699809167,
+    "HR": 0.07439406239127913
+  }
+}

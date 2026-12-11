@@ -1,0 +1,20 @@
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Study & Candidate policy & \shortstack{Mean\rule{0pt}{1.5ex}\\pool size} & \shortstack{All-purchase\\recall} & \shortstack{New-family\\recall} & \shortstack{New-family\\\mapk} & \shortstack{Overall\\\mapk} \\
+\midrule
+Source weights & Equal-weight fusion & 152.7 & 15.64\% & 10.82\% & 0.006534 & 0.035246 \\
+ & Tuned compact pool & 152.7 & 15.96\% & 11.18\% & 0.006588 & 0.035294 \\
+ & Uncapped original pool & 173.2 & 16.28\% & 11.39\% & 0.006675 & 0.035430 \\
+\midrule
+Fixed familiar slots & Popularity & 152.7 & 16.51\% & 11.78\% & 0.006392 & 0.035178 \\
+ & Popularity + co-purchase & 152.7 & 16.40\% & 11.66\% & 0.006363 & 0.035189 \\
+ & Popularity + co-purchase + photos & 152.7 & 16.50\% & 11.76\% & 0.006504 & 0.035313 \\
+\midrule
+Pool size and rules & Popularity + photos (170) & 170.0 & 17.95\% & 13.36\% & 0.005802 & 0.034812 \\
+ & Popularity + photos (250) & 250.0 & 22.55\% & 18.41\% & 0.006322 & 0.035041 \\
+ & Plus department and family rules & 250.0 & 22.63\% & 18.50\% & 0.006535 & 0.035188 \\
+\midrule
+Shared compact core & Multi-source fill & 250.0 & 21.20\% & 16.93\% & 0.006539 & 0.035065 \\
+ & Personalized visual fill & 250.0 & 21.85\% & 17.64\% & 0.006485 & 0.035058 \\
+\bottomrule
+\end{tabular}

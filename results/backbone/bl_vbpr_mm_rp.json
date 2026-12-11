@@ -1,0 +1,17 @@
+{
+ "test": {
+  "MAP": 0.025920075397508412,
+  "R": 0.05120479601195763,
+  "HR": 0.09484808071436855
+ },
+ "MAP_scored_only": 0.03322360495584919,
+ "share_scored": 0.7134842862112953,
+ "n_test_customers": 68984,
+ "diagnostics": {
+  "recs_sold_last_week": 0.9191910982886012,
+  "model_hits": 6630,
+  "model_hits_repurchase_share": 0.8336349924585219
+ },
+ "model": "vbpr_mm",
+ "prefix": "own purchases of the last 12 weeks"
+}

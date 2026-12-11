@@ -1,0 +1,17 @@
+{
+ "test": {
+  "MAP": 0.008747681312782597,
+  "R": 0.02550428716366145,
+  "HR": 0.06430476632262554
+ },
+ "MAP_scored_only": NaN,
+ "share_scored": 0.0,
+ "n_test_customers": 68984,
+ "diagnostics": {
+  "recs_sold_last_week": null,
+  "model_hits": 0,
+  "model_hits_repurchase_share": null
+ },
+ "model": "heuristic",
+ "weeks": 12
+}

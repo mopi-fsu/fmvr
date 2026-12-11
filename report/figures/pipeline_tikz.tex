@@ -1,0 +1,59 @@
+% Full-width figure for the ACM sigconf text block.
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  font=\sffamily\footnotesize, text=reportInk,
+  box/.style={draw=reportLine, fill=reportPaper, rounded corners=2pt,
+              align=center, inner xsep=3pt, inner ysep=5pt, minimum height=8.5mm},
+  flow/.style={-{Latex[length=2mm]}, draw=reportInk, line width=.65pt},
+  photo flow/.style={flow, draw=reportTeal},
+  stage/.style={anchor=west, font=\sffamily\bfseries\small},
+]
+  \node[stage] at (.05,5.34) {1\enspace Retrieve a fixed candidate pool};
+  \node[stage] at (5.12,5.34) {2\enspace Rerank with familiarity masking};
+  \draw[reportLine] (.05,5.00) -- (4.36,5.00);
+  \draw[reportLine] (5.12,5.00) -- (17.58,5.00);
+  \draw[reportLine, densely dotted] (4.72,4.94) -- (4.72,1.57);
+
+  \node[box, text width=4.00cm] (history) at (2.20,4.55)
+    {\textbf{Purchases before week \(t\)}\\and catalog attributes};
+  \node[box, text width=4.00cm] (retrieval) at (2.20,3.55)
+    {\textbf{Eight nonvisual retrieval sources}};
+  \node[box, fill=reportBlue!10, draw=reportBlue, text width=4.00cm] (pool) at (2.20,2.46)
+    {\textbf{Fixed candidates \(C_{u,t}\)}\\\scriptsize Shared by every compared ranker};
+  \draw[flow] (history) -- (retrieval);
+  \draw[flow] (retrieval) -- (pool);
+
+  \node[box, text width=3.02cm] (pairs) at (6.75,2.46)
+    {\textbf{Candidate pairs \((u,i)\)}\\Build pair features};
+  \node[box, fill=reportTeal!8, draw=reportTeal, text width=4.34cm] (photos) at (11.38,4.55)
+    {\textbf{Photo affinities with a global prior}\\\scriptsize Recency-weighted personal profile};
+  \node[box, fill=reportBlue!10, draw=reportBlue, text width=2.57cm] (ranker) at (16.19,2.46)
+    {\textbf{LightGBM}\\Fit and score pairs};
+  \node[box, text width=2.57cm, minimum height=6mm] (ranked) at (16.19,1.37)
+    {\textbf{Top 12 articles}};
+
+  % The photo block branches inside the gate. The shared features bypass it.
+  \draw[reportTeal, fill=white, rounded corners=2pt] (8.96,1.67) rectangle (13.80,3.30);
+  \fill[reportRust!10] (9.09,2.30) rectangle (13.67,2.70);
+  \fill[reportTeal!9] (9.09,1.86) rectangle (13.67,2.24);
+  \node[font=\sffamily\bfseries\footnotesize] at (11.38,3.00)
+    {Exact \texttt{article\_id} bought before \(t\)?};
+  \node[anchor=west, font=\sffamily\bfseries\footnotesize, text=reportRust] at (9.20,2.50) {Yes};
+  \node[anchor=west] at (10.14,2.50) {Set photo features to missing};
+  \node[anchor=west, font=\sffamily\bfseries\footnotesize, text=reportTeal] at (9.20,2.05) {No};
+  \node[anchor=west] at (10.14,2.05) {Keep photo features available};
+  \draw[flow] (pool) -- (pairs);
+  \draw[flow] (pairs.east) -- (8.96,2.46);
+  \draw[photo flow] (photos.south) -- (11.38,3.31);
+  \node[text=reportTeal, fill=white, inner sep=2pt, font=\sffamily\bfseries\scriptsize]
+    at (11.38,3.62) {M1 mask in training, validation, and scoring};
+  \draw[photo flow] (13.80,2.46) -- (ranker.west);
+  \draw[flow] (pairs.south) |- (14.34,1.04) |- ([yshift=-7pt]ranker.west);
+  \node[fill=white, inner xsep=4pt, font=\sffamily\scriptsize] at (10.55,1.04)
+    {Text, behavior, catalog, and retrieval features};
+  \draw[flow] (ranker) -- (ranked);
+
+  \fill[reportPaper, rounded corners=2pt] (.05,.03) rectangle (17.58,.61);
+  \node[anchor=west] at (.22,.32)
+    {\textbf{Hypothesis}\enspace Purchase history identifies exact repeats. Photos may help rank familiar variants and new families.};
+\end{tikzpicture}

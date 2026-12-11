@@ -1,0 +1,7 @@
+week,seed,method,reference,added,displaced,added_to_top12,displaced_from_top12,retained_into_top12,retained_out_of_top12
+2020-09-09,0,hybrid250,multisource250,4869,3350,272,94,640,776
+2020-09-09,1,hybrid250,multisource250,4869,3350,259,100,554,774
+2020-09-09,2,hybrid250,multisource250,4869,3350,273,102,611,787
+2020-09-16,0,hybrid250,multisource250,4114,2749,220,48,662,728
+2020-09-16,1,hybrid250,multisource250,4114,2749,214,53,606,766
+2020-09-16,2,hybrid250,multisource250,4114,2749,229,45,600,834

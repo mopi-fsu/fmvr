@@ -1,0 +1,9 @@
+model: bpr
+fixed:
+  factors: 128
+  half_life_days: 60
+grid:
+  learning_rate: [0.01, 0.05]
+  regularization: [0.001, 0.01]
+  iterations: [100, 300]
+  weeks: [8, 26]

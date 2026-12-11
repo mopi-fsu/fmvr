@@ -1,0 +1,17 @@
+{
+ "test": {
+  "MAP": 0.026387949286184237,
+  "R": 0.05571110943688497,
+  "HR": 0.10611156210135683
+ },
+ "MAP_scored_only": 0.033879364161367644,
+ "share_scored": 0.7134842862112953,
+ "n_test_customers": 68984,
+ "diagnostics": {
+  "recs_sold_last_week": 0.9468362488740798,
+  "model_hits": 7399,
+  "model_hits_repurchase_share": 0.7480740640627112
+ },
+ "model": "hstu",
+ "prefix": "own purchases of the last 12 weeks"
+}

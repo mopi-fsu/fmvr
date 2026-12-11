@@ -1,0 +1,4 @@
+segment,target_pairs,candidate_hits,candidate_recall
+exact_repeat,36067,30667,0.8502786480716444
+familiar_product_variant,46668,23986,0.5139710293991601
+new_product_family,851235,91321,0.1072805981896891

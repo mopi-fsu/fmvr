@@ -1,0 +1,302 @@
+{
+  "week": "2020-09-09",
+  "seed": 1,
+  "buyers": 72019,
+  "tree_shap": [
+    {
+      "arm": "global_text",
+      "segment": "exact_repeat",
+      "block": "behavioral_catalog",
+      "pairs": 1180,
+      "mean_margin": 2.3773336327253807,
+      "mean_absolute_margin": 2.6363414456174037
+    },
+    {
+      "arm": "global_text",
+      "segment": "exact_repeat",
+      "block": "text",
+      "pairs": 1180,
+      "mean_margin": 0.1593835000225071,
+      "mean_absolute_margin": 0.3221717263707983
+    },
+    {
+      "arm": "global_text",
+      "segment": "exact_repeat",
+      "block": "photo",
+      "pairs": 1180,
+      "mean_margin": 0.0,
+      "mean_absolute_margin": 0.0
+    },
+    {
+      "arm": "global_text",
+      "segment": "familiar_product_variant",
+      "block": "behavioral_catalog",
+      "pairs": 1195,
+      "mean_margin": 1.3270238667659127,
+      "mean_absolute_margin": 1.7165784706572476
+    },
+    {
+      "arm": "global_text",
+      "segment": "familiar_product_variant",
+      "block": "text",
+      "pairs": 1195,
+      "mean_margin": 0.0419314795241655,
+      "mean_absolute_margin": 0.23344684661907036
+    },
+    {
+      "arm": "global_text",
+      "segment": "familiar_product_variant",
+      "block": "photo",
+      "pairs": 1195,
+      "mean_margin": 0.0,
+      "mean_absolute_margin": 0.0
+    },
+    {
+      "arm": "global_text",
+      "segment": "new_product_family",
+      "block": "behavioral_catalog",
+      "pairs": 1200,
+      "mean_margin": 1.0905221667920664,
+      "mean_absolute_margin": 1.457610463661986
+    },
+    {
+      "arm": "global_text",
+      "segment": "new_product_family",
+      "block": "text",
+      "pairs": 1200,
+      "mean_margin": 0.08915565174000858,
+      "mean_absolute_margin": 0.32269727177540164
+    },
+    {
+      "arm": "global_text",
+      "segment": "new_product_family",
+      "block": "photo",
+      "pairs": 1200,
+      "mean_margin": 0.0,
+      "mean_absolute_margin": 0.0
+    },
+    {
+      "arm": "global_multimodal",
+      "segment": "exact_repeat",
+      "block": "behavioral_catalog",
+      "pairs": 1180,
+      "mean_margin": 2.279042214807766,
+      "mean_absolute_margin": 2.5284361329082405
+    },
+    {
+      "arm": "global_multimodal",
+      "segment": "exact_repeat",
+      "block": "text",
+      "pairs": 1180,
+      "mean_margin": 0.05123268578231022,
+      "mean_absolute_margin": 0.16810015871099213
+    },
+    {
+      "arm": "global_multimodal",
+      "segment": "exact_repeat",
+      "block": "photo",
+      "pairs": 1180,
+      "mean_margin": 0.18523614394217833,
+      "mean_absolute_margin": 0.302068832588017
+    },
+    {
+      "arm": "global_multimodal",
+      "segment": "familiar_product_variant",
+      "block": "behavioral_catalog",
+      "pairs": 1195,
+      "mean_margin": 1.2869601540965678,
+      "mean_absolute_margin": 1.672489423148894
+    },
+    {
+      "arm": "global_multimodal",
+      "segment": "familiar_product_variant",
+      "block": "text",
+      "pairs": 1195,
+      "mean_margin": 0.01297885773022774,
+      "mean_absolute_margin": 0.1339242678448335
+    },
+    {
+      "arm": "global_multimodal",
+      "segment": "familiar_product_variant",
+      "block": "photo",
+      "pairs": 1195,
+      "mean_margin": 0.0699574834865873,
+      "mean_absolute_margin": 0.23857924978502124
+    },
+    {
+      "arm": "global_multimodal",
+      "segment": "new_product_family",
+      "block": "behavioral_catalog",
+      "pairs": 1200,
+      "mean_margin": 1.0789291234973226,
+      "mean_absolute_margin": 1.447197181723619
+    },
+    {
+      "arm": "global_multimodal",
+      "segment": "new_product_family",
+      "block": "text",
+      "pairs": 1200,
+      "mean_margin": 0.052502142409605025,
+      "mean_absolute_margin": 0.18851183625636805
+    },
+    {
+      "arm": "global_multimodal",
+      "segment": "new_product_family",
+      "block": "photo",
+      "pairs": 1200,
+      "mean_margin": 0.11067915746630687,
+      "mean_absolute_margin": 0.2910249524427992
+    },
+    {
+      "arm": "masked_photo",
+      "segment": "exact_repeat",
+      "block": "behavioral_catalog",
+      "pairs": 1180,
+      "mean_margin": 2.3763716032496838,
+      "mean_absolute_margin": 2.6185359650931157
+    },
+    {
+      "arm": "masked_photo",
+      "segment": "exact_repeat",
+      "block": "text",
+      "pairs": 1180,
+      "mean_margin": 0.11778221649436012,
+      "mean_absolute_margin": 0.21936111946165704
+    },
+    {
+      "arm": "masked_photo",
+      "segment": "exact_repeat",
+      "block": "photo",
+      "pairs": 1180,
+      "mean_margin": 0.01870180223242524,
+      "mean_absolute_margin": 0.11269948849019273
+    },
+    {
+      "arm": "masked_photo",
+      "segment": "familiar_product_variant",
+      "block": "behavioral_catalog",
+      "pairs": 1195,
+      "mean_margin": 1.286789251673624,
+      "mean_absolute_margin": 1.673370228061016
+    },
+    {
+      "arm": "masked_photo",
+      "segment": "familiar_product_variant",
+      "block": "text",
+      "pairs": 1195,
+      "mean_margin": 0.021281702001634147,
+      "mean_absolute_margin": 0.13421843619854418
+    },
+    {
+      "arm": "masked_photo",
+      "segment": "familiar_product_variant",
+      "block": "photo",
+      "pairs": 1195,
+      "mean_margin": 0.0731900975833634,
+      "mean_absolute_margin": 0.26381450856858
+    },
+    {
+      "arm": "masked_photo",
+      "segment": "new_product_family",
+      "block": "behavioral_catalog",
+      "pairs": 1200,
+      "mean_margin": 1.0743742312591427,
+      "mean_absolute_margin": 1.4367801308262722
+    },
+    {
+      "arm": "masked_photo",
+      "segment": "new_product_family",
+      "block": "text",
+      "pairs": 1200,
+      "mean_margin": 0.05431066768185378,
+      "mean_absolute_margin": 0.19141050949146193
+    },
+    {
+      "arm": "masked_photo",
+      "segment": "new_product_family",
+      "block": "photo",
+      "pairs": 1200,
+      "mean_margin": 0.11593388897665498,
+      "mean_absolute_margin": 0.30582703814001766
+    }
+  ],
+  "splits": [
+    {
+      "arm": "global_text",
+      "photo_split_share": 0.0,
+      "photo_gain_share": 0.0,
+      "personal_cosine_splits": 0,
+      "personal_cosine_splits_ge_0_9": 0
+    },
+    {
+      "arm": "global_multimodal",
+      "photo_split_share": 0.07407258064516128,
+      "photo_gain_share": 0.06430538852610175,
+      "personal_cosine_splits": 376,
+      "personal_cosine_splits_ge_0_9": 7
+    },
+    {
+      "arm": "masked_photo",
+      "photo_split_share": 0.09556451612903226,
+      "photo_gain_share": 0.07065031304392615,
+      "personal_cosine_splits": 416,
+      "personal_cosine_splits_ge_0_9": 7
+    }
+  ],
+  "training_cosines": [
+    {
+      "segment": "exact_repeat",
+      "purchased": 0,
+      "pairs": 425260,
+      "observed_cosines": 425203,
+      "median_cosine": 0.7733937501907349,
+      "p90_cosine": 0.8515919208526611,
+      "fraction_cosine_ge_0_9": 0.022960797548465087
+    },
+    {
+      "segment": "exact_repeat",
+      "purchased": 1,
+      "pairs": 31564,
+      "observed_cosines": 31538,
+      "median_cosine": 0.8192763328552246,
+      "p90_cosine": 0.9117056488990783,
+      "fraction_cosine_ge_0_9": 0.12835309785021246
+    },
+    {
+      "segment": "familiar_product_variant",
+      "purchased": 0,
+      "pairs": 563491,
+      "observed_cosines": 563303,
+      "median_cosine": 0.7766190767288208,
+      "p90_cosine": 0.846745777130127,
+      "fraction_cosine_ge_0_9": 0.01204857776365473
+    },
+    {
+      "segment": "familiar_product_variant",
+      "purchased": 1,
+      "pairs": 25882,
+      "observed_cosines": 25845,
+      "median_cosine": 0.7977957725524902,
+      "p90_cosine": 0.869233775138855,
+      "fraction_cosine_ge_0_9": 0.03207583671890114
+    },
+    {
+      "segment": "new_product_family",
+      "purchased": 0,
+      "pairs": 4217561,
+      "observed_cosines": 4004867,
+      "median_cosine": 0.7190306186676025,
+      "p90_cosine": 0.8118818640708924,
+      "fraction_cosine_ge_0_9": 0.004171424419337771
+    },
+    {
+      "segment": "new_product_family",
+      "purchased": 1,
+      "pairs": 87816,
+      "observed_cosines": 80631,
+      "median_cosine": 0.7482295632362366,
+      "p90_cosine": 0.8333065509796143,
+      "fraction_cosine_ge_0_9": 0.009760513946248961
+    }
+  ]
+}

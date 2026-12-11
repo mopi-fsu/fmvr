@@ -1,0 +1,56 @@
+{
+  "test_week": "2020-09-16",
+  "seed": 2,
+  "trees": 400,
+  "validation": {
+    "100": 0.03479704404370343,
+    "200": 0.034987166859815955,
+    "400": 0.035104057272091566
+  },
+  "test_buyers": 68984,
+  "test_candidates": 11786399,
+  "test_candidate_positives": 36346,
+  "frozen_visgate": {
+    "implementation": "VisGate reimplementation adapted to weekly candidate reranking",
+    "validation": "2020-08-05",
+    "test": "2020-09-16",
+    "export_weeks": [
+      "2020-08-12",
+      "2020-08-19",
+      "2020-08-26",
+      "2020-09-02",
+      "2020-09-09",
+      "2020-09-16"
+    ],
+    "seed": 2,
+    "epochs": 20,
+    "patience": 5,
+    "dimension": 256,
+    "batch": 128,
+    "negatives": 64,
+    "projector_steps": 1500,
+    "validation_users": 16000,
+    "test_users": 0,
+    "train_users": 0,
+    "lr": 0.0003,
+    "penalty": 0.01,
+    "device": "cuda",
+    "threads": 8,
+    "best_epoch": 10,
+    "validation_map12": 0.009757032310322353,
+    "training_sequences": 871756,
+    "elapsed_seconds": 1678.6804944761097
+  },
+  "visgate_feature_gain_fraction": 0.02022586042865789,
+  "metrics": {
+    "MAP": 0.03547031689867567,
+    "NDCG": 0.05310679427409424,
+    "P": 0.015600235803471333,
+    "R": 0.0767121786770521,
+    "HR": 0.15015075959642815
+  },
+  "reference_map12": {
+    "global_text": 0.03519874820258198,
+    "global_multimodal": 0.035870653527367
+  }
+}

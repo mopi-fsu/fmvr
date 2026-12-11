@@ -1,0 +1,42 @@
+# Collaborative-filtering baselines. Keys under `models` are result names;
+# `model` picks the class in src/hmrec/models.py, the rest are its arguments.
+k: 12
+history_weeks: null        # null = full two-year history
+
+models:
+  popularity:
+    model: popularity
+    weeks: 1
+  age_popularity:
+    model: age_popularity
+    weeks: 1
+  repurchase:
+    model: repurchase
+    weeks: 12
+    half_life_days: 14
+  itemknn_cosine:
+    model: itemknn_cosine
+    K: 100
+    weeks: 26
+    half_life_days: 60
+  itemknn_bm25:
+    model: itemknn_bm25
+    K: 100
+    weeks: 26
+    half_life_days: 60
+  als:                     # best of configs/tune_als.yaml on val (19/24 run)
+    model: als
+    factors: 256
+    regularization: 0.01
+    iterations: 15
+    alpha: 40.0
+    weeks: 8
+    half_life_days: 60
+  bpr:                     # untuned (grid search stopped before BPR)
+    model: bpr
+    factors: 128
+    learning_rate: 0.01
+    regularization: 0.01
+    iterations: 100
+    weeks: 26
+    half_life_days: 60

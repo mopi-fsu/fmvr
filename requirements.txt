@@ -1,0 +1,16 @@
+implicit==0.7.3
+ipykernel==7.4.0
+jupyterlab==4.6.4
+jupytext==1.19.6
+lightgbm==4.7.0
+matplotlib==3.11.2
+nbconvert==7.17.2
+numpy==2.2.6
+pandas==3.1.0
+pyarrow==26.0.0
+PyYAML==6.0.3
+scikit-learn==1.9.1
+scipy==1.17.1
+shap==0.51.0
+threadpoolctl==3.7.0
+tqdm==4.70.1

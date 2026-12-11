@@ -1,0 +1,17 @@
+{
+ "test": {
+  "MAP": 0.025918151960594497,
+  "R": 0.051951324795272424,
+  "HR": 0.09683404847500869
+ },
+ "MAP_scored_only": 0.033220909119443136,
+ "share_scored": 0.7134842862112953,
+ "n_test_customers": 68984,
+ "diagnostics": {
+  "recs_sold_last_week": 0.9307774372174149,
+  "model_hits": 6787,
+  "model_hits_repurchase_share": 0.8161190511271549
+ },
+ "model": "sasrec",
+ "prefix": "own purchases of the last 12 weeks"
+}

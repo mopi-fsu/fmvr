@@ -1,0 +1,12 @@
+{
+  "policy": "fixed_familiar_slots",
+  "tuning_weeks": [
+    "2020-08-19",
+    "2020-08-26",
+    "2020-09-02"
+  ],
+  "anchor": "weighted_retrieval_revised",
+  "proposal_universe": "shared_cached_union",
+  "copurchase_weight": 0.25,
+  "photo_weight": 0.25
+}

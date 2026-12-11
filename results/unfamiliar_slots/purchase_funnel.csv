@@ -1,0 +1,13 @@
+week,seed,method,reference,added,displaced,added_to_top12,displaced_from_top12,retained_into_top12,retained_out_of_top12
+2020-09-09,0,behavior,popularity,622,888,50,105,616,642
+2020-09-09,0,photo,behavior,809,553,134,20,621,624
+2020-09-09,1,behavior,popularity,622,888,53,98,563,577
+2020-09-09,1,photo,behavior,809,553,116,18,620,618
+2020-09-09,2,behavior,popularity,622,888,51,108,669,597
+2020-09-09,2,photo,behavior,809,553,125,22,553,659
+2020-09-16,0,behavior,popularity,544,764,49,83,589,668
+2020-09-16,0,photo,behavior,683,520,76,18,688,609
+2020-09-16,1,behavior,popularity,544,764,39,75,556,598
+2020-09-16,1,photo,behavior,683,520,89,19,687,544
+2020-09-16,2,behavior,popularity,544,764,37,88,615,611
+2020-09-16,2,photo,behavior,683,520,85,17,656,673

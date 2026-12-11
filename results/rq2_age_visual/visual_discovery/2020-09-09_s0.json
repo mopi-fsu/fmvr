@@ -1,0 +1,31 @@
+{
+  "week": "2020-09-09",
+  "seed": 0,
+  "buyers": 72019,
+  "target": {
+    "exact_repeat": 8955,
+    "familiar_product_variant": 11537,
+    "new_product_family": 207418
+  },
+  "in_pool": {
+    "exact_repeat": 7601,
+    "familiar_product_variant": 5854,
+    "new_product_family": 22109
+  },
+  "reproduction": {
+    "global_text": {
+      "trees": 400,
+      "map12": 0.03459881873369154,
+      "map_delta": 0.0,
+      "max_buyer_delta": 2.220446049250313e-16,
+      "different_buyers": 0
+    },
+    "global_multimodal": {
+      "trees": 400,
+      "map12": 0.034685875004329667,
+      "map_delta": 0.0,
+      "max_buyer_delta": 1.1102230246251565e-16,
+      "different_buyers": 0
+    }
+  }
+}

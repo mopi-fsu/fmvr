@@ -1,0 +1,11 @@
+{
+  "policy": "shared_tuned_core_and_matched_unfamiliar_top_up",
+  "tuning_weeks": ["2020-08-19", "2020-08-26", "2020-09-02"],
+  "budgets": [250, 250],
+  "multisource": "prior tuned RRF weights with the weekly global popularity list extended to 1000",
+  "hybrid": "weekly popularity rank plus residual photo affinity, department preference, and a soft family cap accounting for the core",
+  "core": "all items in the earlier tuned weighted pool",
+  "photo_weight": 0.25,
+  "department_weight": 0.15,
+  "unfamiliar_family_cap": 2
+}

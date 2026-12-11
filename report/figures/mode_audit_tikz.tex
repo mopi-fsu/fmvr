@@ -1,0 +1,88 @@
+% Panel A uses results/familiarity_routing/paired.csv (absolute deltas times 1000).
+% Panel B uses fold means in diagnostic/splits_by_fold.csv and the pooled
+% new_product_family,photo rows of diagnostic/tree_shap.csv.
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  font=\sffamily\footnotesize, text=reportInk,
+  panel/.style={anchor=west, font=\sffamily\bfseries\small},
+  audit label/.style={anchor=west, font=\sffamily\scriptsize},
+  audit value/.style={anchor=east, font=\sffamily\bfseries\footnotesize},
+]
+  \node[panel] at (.05,5.44) {A\enspace Change in MAP@12 by purchase mode};
+  \node[panel] at (10.54,5.44) {B\enspace Photo feature use in the trees};
+  \draw[reportLine] (.05,5.13) -- (10.02,5.13);
+  \draw[reportLine] (10.54,5.13) -- (17.58,5.13);
+  \draw[reportLine] (10.27,.45) -- (10.27,5.07);
+
+  \fill[reportBlue] (.17,4.80) circle[radius=2pt];
+  \node[audit label] at (.30,4.80) {Ungated photos vs. text};
+  \fill[reportTeal] (4.09,4.80) ++(-2pt,-2pt) rectangle ++(4pt,4pt);
+  \node[audit label] at (4.22,4.80) {M1 vs. ungated photos};
+  \node[audit value, text=reportMuted] at (10.00,4.39) {Estimate};
+
+  \foreach \tick in {-3,-2,-1,0,1,2} {
+    \pgfmathsetmacro{\position}{6.60+1.08*\tick}
+    \draw[reportLine] (\position,1.34) -- (\position,4.37);
+    \node[font=\sffamily\scriptsize, text=reportMuted] at (\position,1.12) {\(\tick\)};
+  }
+  \draw[reportMuted, densely dashed] (6.60,1.34) -- (6.60,4.37);
+  \draw[reportLine] (2.82,1.34) -- (8.76,1.34);
+  \draw[reportLine] (.05,3.37) -- (10.02,3.37);
+  \draw[reportLine] (.05,2.38) -- (10.02,2.38);
+  \node[anchor=west, font=\sffamily\bfseries\footnotesize] at (.03,3.87) {Exact Repeat};
+  \node[anchor=west, font=\sffamily\bfseries\footnotesize] at (.03,2.88) {Familiar Variant};
+  \node[anchor=west, font=\sffamily\bfseries\footnotesize] at (.03,1.89) {New Family};
+  \node[font=\sffamily\footnotesize] at (5.79,.65) {Change in MAP@12 \((\times 10^3)\)};
+
+  % Circle = ungated photos vs. text. Square = M1 vs. ungated photos.
+  % Each row gives y position, estimate, lower CI, upper CI, label.
+  \foreach \height/\effect/\lower/\upper/\labeltext in {
+    4.06/-2.150/-3.328/-0.855/-2.15,
+    3.07/0.340/-0.427/1.105/+0.34,
+    2.08/0.362/0.290/0.433/+0.36
+  } {
+    \draw[reportBlue, line width=.8pt, {Bar[width=3pt]}-{Bar[width=3pt]}]
+      ({6.60+1.08*\lower},\height) -- ({6.60+1.08*\upper},\height);
+    \fill[reportBlue] ({6.60+1.08*\effect},\height) circle[radius=2pt];
+    \node[audit value, text=reportBlue] at (10.00,\height) {\(\labeltext\)};
+  }
+  \foreach \height/\effect/\lower/\upper/\labeltext in {
+    3.68/0.468/-0.708/1.610/+0.47,
+    2.69/1.022/0.482/1.595/+1.02,
+    1.70/0.086/0.044/0.127/+0.09
+  } {
+    \draw[reportTeal, line width=.8pt, {Bar[width=3pt]}-{Bar[width=3pt]}]
+      ({6.60+1.08*\lower},\height) -- ({6.60+1.08*\upper},\height);
+    \fill[reportTeal] ({6.60+1.08*\effect},\height)
+      ++(-1.75pt,-1.75pt) rectangle ++(3.5pt,3.5pt);
+    \node[audit value, text=reportTeal] at (10.00,\height) {\(\labeltext\)};
+  }
+
+  \node[anchor=west, font=\sffamily\bfseries\footnotesize] at (10.54,4.76)
+    {Share of splits using photo features};
+  \node[audit label, text=reportMuted] at (10.54,4.44) {Mean across 12 fitted models per arm};
+  \foreach \height/\extent/\shade/\arm/\auditValue in {
+    4.01/2.41/reportBlue/Ungated photos/7.52\%,
+    3.48/3.11/reportTeal/Masked photos (M1)/9.71\%
+  } {
+    \node[audit label] at (10.54,\height) {\arm};
+    \fill[reportPaper] (13.42,{\height-.12}) rectangle (16.62,{\height+.12});
+    \fill[\shade] (13.42,{\height-.12}) rectangle ({13.42+\extent},{\height+.12});
+    \node[audit value, text=\shade] at (17.58,\height) {\auditValue};
+  }
+
+  \draw[reportLine] (10.54,3.04) -- (17.58,3.04);
+  \node[anchor=west, font=\sffamily\bfseries\footnotesize] at (10.54,2.71)
+    {New-family photo TreeSHAP margin};
+  \node[audit label, text=reportMuted] at (10.54,2.39)
+    {Purchased minus matched unpurchased, raw score};
+  \foreach \height/\extent/\shade/\arm/\auditValue in {
+    1.96/2.67/reportBlue/Ungated photos/0.100,
+    1.43/2.99/reportTeal/Masked photos (M1)/0.112
+  } {
+    \node[audit label] at (10.54,\height) {\arm};
+    \fill[reportPaper] (13.42,{\height-.12}) rectangle (16.62,{\height+.12});
+    \fill[\shade] (13.42,{\height-.12}) rectangle ({13.42+\extent},{\height+.12});
+    \node[audit value, text=\shade] at (17.58,\height) {\auditValue};
+  }
+\end{tikzpicture}

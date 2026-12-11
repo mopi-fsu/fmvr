@@ -1,0 +1,17 @@
+model,reference,metric,mean_delta,seed_sd,positive_seeds,negative_seeds
+lightgbm_m1,lightgbm_ungated,MAP,-1.642655305493598e-05,0.00012112061954250177,2,1
+lightgbm_m1,lightgbm_ungated,exact_repeat,-0.0017290455982234595,0.002715549833497574,1,2
+lightgbm_m1,lightgbm_ungated,familiar_product_variant,0.0006463614803881025,0.0010505393793403567,2,1
+lightgbm_m1,lightgbm_ungated,new_product_family,5.9407496687537435e-05,0.00011913527345403954,2,1
+tabm_m1,lightgbm_m1,MAP,-0.0004644143356870979,0.0002579633070164957,0,3
+tabm_m1,lightgbm_m1,exact_repeat,0.014194844503210043,0.012878522931864705,3,0
+tabm_m1,lightgbm_m1,familiar_product_variant,-0.010114099043660887,0.004596723009437525,0,3
+tabm_m1,lightgbm_m1,new_product_family,-0.00047984236853554314,0.00010238739030220829,0,3
+tabm_m1,tabm_ungated,MAP,6.41294227358959e-05,0.000252606035829093,2,1
+tabm_m1,tabm_ungated,exact_repeat,-0.0018081215949485665,0.0038482092818273453,1,2
+tabm_m1,tabm_ungated,familiar_product_variant,0.0022516120359991685,0.0012993826193323083,3,0
+tabm_m1,tabm_ungated,new_product_family,-1.8977320639356078e-05,0.00018511152764676497,2,1
+tabm_ungated,lightgbm_ungated,MAP,-0.0005449703114779299,0.0002362440308272209,0,3
+tabm_ungated,lightgbm_ungated,exact_repeat,0.01427392049993515,0.008355206120332791,3,0
+tabm_ungated,lightgbm_ungated,familiar_product_variant,-0.01171934959927195,0.0032204900774368216,0,3
+tabm_ungated,lightgbm_ungated,new_product_family,-0.00040145755120864966,0.0002766575285868701,0,3

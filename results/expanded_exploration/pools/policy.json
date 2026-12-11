@@ -1,0 +1,10 @@
+{
+  "policy": "nested_170_250_and_personalized_exploration",
+  "tuning_weeks": ["2020-08-19", "2020-08-26", "2020-09-02"],
+  "photo_weight": 0.25,
+  "department_weight": 0.15,
+  "unfamiliar_family_cap": 2,
+  "weekly_bestseller_shortlist": 1000,
+  "budgets": [170, 250, 250],
+  "familiar_items": "retained from the tuned multi-source pool"
+}

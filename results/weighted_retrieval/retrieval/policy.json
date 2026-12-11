@@ -1,0 +1,23 @@
+{
+  "policy": "popularity_neighbors_half",
+  "weights": {
+    "repurchase": 1.0,
+    "same_product": 1.0,
+    "copurchase": 1.0,
+    "itemknn": 1.0,
+    "als": 1.0,
+    "age_pop": 1.5,
+    "dept_pop": 1.5,
+    "pop": 1.5,
+    "avp_nn": 0.5,
+    "avp_age": 0.0
+  },
+  "cap": 170,
+  "tuning_weeks": [
+    "2020-08-19",
+    "2020-08-26",
+    "2020-09-02"
+  ],
+  "baseline_hits": 108233,
+  "selected_hits": 110028
+}

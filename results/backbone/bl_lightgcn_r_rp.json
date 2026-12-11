@@ -1,0 +1,17 @@
+{
+ "test": {
+  "MAP": 0.0258572176779513,
+  "R": 0.05129729950303589,
+  "HR": 0.09554389423634466
+ },
+ "MAP_scored_only": 0.033135505300717474,
+ "share_scored": 0.7134842862112953,
+ "n_test_customers": 68984,
+ "diagnostics": {
+  "recs_sold_last_week": 0.936057890922882,
+  "model_hits": 6666,
+  "model_hits_repurchase_share": 0.830933093309331
+ },
+ "model": "lightgcn_r",
+ "prefix": "own purchases of the last 12 weeks"
+}

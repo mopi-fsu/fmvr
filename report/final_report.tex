@@ -1,0 +1,481 @@
+\documentclass[sigconf,nonacm]{acmart}
+\settopmatter{printacmref=false,printfolios=true}
+\setcopyright{none}
+\setlength{\emergencystretch}{2em}
+\graphicspath{{figures/}}
+\usepackage{xspace}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{reportInk}{HTML}{182A38}
+\definecolor{reportBlue}{HTML}{3A5982}
+\definecolor{reportTeal}{HTML}{087B70}
+\definecolor{reportRust}{HTML}{9D4D38}
+\definecolor{reportMuted}{HTML}{596B78}
+\definecolor{reportLine}{HTML}{D1DAE0}
+\definecolor{reportPaper}{HTML}{EFF3F6}
+
+\newtheorem{definition}{Definition}
+\newcommand{\mapk}{\ensuremath{\mathrm{MAP}@12}\xspace}
+\newcommand{\hb}{\ensuremath{\mathrm{HR}@12}\xspace}
+\newcommand{\rk}{\ensuremath{\mathrm{R}@12}\xspace}
+\newcommand{\ci}[2]{\ensuremath{[#1,\allowbreak #2]}}
+\newcommand{\ndcg}{\ensuremath{\mathrm{NDCG}@12}\xspace}
+
+\begin{document}
+\title[FMVR for Weekly Fashion Recommendation]{FMVR: Familiarity-Masked Visual Reranking for Weekly Fashion Recommendation}
+\author{Md Mehrab Hossain Opi}
+\authornote{CIS 5930 Projects in Data Science. Code, aggregate results, and reproduction instructions are available at \url{https://github.com/mopi-fsu/fmvr}.}
+\affiliation{\institution{Florida State University}\city{Tallahassee}\state{Florida}\country{USA}}
+
+\begin{abstract}
+Weekly fashion recommendation must recover articles that shoppers buy again while discovering variants and designs they have yet to purchase. Product photographs capture visual similarities that catalog descriptions can omit, and aggregate ranking scores can conceal whether these similarities help different kinds of purchases. We propose familiarity-masked visual reranking (FMVR), which makes photo affinity features unavailable for previously purchased articles during training and scoring while retaining them for all other candidates. On 292,350 H\&M buyer-weeks across four chronological holdouts and three seeds, we compare six rankers on identical candidate lists, estimate effects by purchase familiarity, and separately test candidate budget changes on two of those weeks. FMVR achieves a mean average precision at 12 of 0.032684, improving by 1.28\% over a text-and-behavior baseline and by 0.46\% over ungated photos, while increasing the tuned candidate budget to 250 with personalized visual retrieval raises unfamiliar-family candidate recall from 11.18\% to 17.64\% and reduces overall mean average precision at 12 from 0.035294 to 0.035058.
+\end{abstract}
+
+\keywords{fashion recommendation, multimodal ranking, purchase familiarity, visual discovery, temporal evaluation}
+\maketitle
+\hypersetup{pdfauthor={Md Mehrab Hossain Opi}}
+
+\section{Introduction}
+Fashion recommendation uses past interactions to rank products for individual shoppers. Product photographs can improve these rankings by capturing aspects of appearance relevant to item choice~\cite{vbpr,ups}. Research on next-basket recommendation distinguishes repeat purchases from purchases of items new to the shopper~\cite{nextbasketreality}. We investigate when product photographs improve weekly fashion recommendation beyond purchase histories and catalog descriptions by examining how their contribution varies with purchase familiarity and whether modeling visual preferences by shopper age increases that contribution. A shopper who has purchased a garment in one color may later purchase the same design in another. The second article is new to the shopper, but its design is familiar. This intermediate case motivates asking whether photographs contribute differently to ranking exact repeats, familiar variants, and articles from unfamiliar product families.
+
+Recent sequential recommenders adapt how they use item content. MMSR learns the order of modality fusion~\cite{mmsr}, and VisGate adjusts the weight of visual features based on the item and the user's interaction sequence~\cite{visgate}. In grocery next-basket recommendation, BasketFormer uses a learned gate to combine predictions for repeat and new items~\cite{basketformer}. In fashion recommendation, two-stage systems retrieve a candidate set before reranking it~\cite{zalando_twostage}. Together, these approaches raise the question of whether an exact prior purchase can guide the use of photo features in weekly fashion reranking.
+
+Purchase history provides a direct way to decide when photographs may add information during reranking. An exact prior purchase links the shopper to the candidate article, and that same article may already contribute to the shopper's visual profile. For familiar variants and articles from unfamiliar families, a photo match can reveal similarities in appearance between distinct items. This motivates masking photo features for exact repeats and retaining them for other candidates. To assess how best to use the same visual information, we examine both when to make photo features available and whether estimating visual preferences by shopper age improves ranking over a global visual prior.
+
+Evaluating familiarity-masked reranking raises two challenges. First, when photographs influence both candidate retrieval and reranking, a change in overall performance can reflect changes in which articles are retrieved, how they are ordered, or both. Isolating the contribution of photographs to reranking therefore requires comparing rankers on identical candidate lists. Second, a ranker trained with photo features for exact repeats can learn to use those features when scoring them. Withholding those features only at scoring time changes the inputs available to the trained ranker, raising the question of whether the mask should also be applied during training.
+
+We introduce familiarity-masked visual reranking (FMVR) for weekly fashion recommendation. For each shopper and week, a retrieval stage produces a candidate list. A single LightGBM ranker scores the candidates using purchase history, catalog information, and photo similarities to a visual profile built from the shopper's past purchases. During both training and scoring, FMVR treats photo features as missing for any article the shopper previously purchased. The ranker can use photo features for familiar variants and articles from unfamiliar families. Using identical candidate lists, we compare FMVR with a text-and-behavior baseline, an ungated photo ranker, and a ranker that applies the mask only at scoring time.
+
+\begin{enumerate}
+\item \textbf{Familiarity-masked visual reranking.} We introduce FMVR, which masks photo features for exact repeats during training and scoring. Across four chronological holdouts with three seeds each, FMVR achieves a \mapk of 0.032684, a relative improvement of 1.28\% over the text-and-behavior baseline and 0.46\% over the ungated photo ranker.
+\item \textbf{Visual gains by purchase familiarity.} Using identical candidate lists, we measure the contribution of photographs separately for exact repeats, familiar variants, and unfamiliar product families. Adding ungated photo features improves unfamiliar-family \mapk by 7.3\% relative to the text-and-behavior baseline and reduces \mapk for exact repeats.
+\item \textbf{Age conditioning and visual retrieval.} We find uncertain ranking gains from conditioning visual priors on shopper age. In a separate retrieval experiment, expanding the pool to 250 candidates with personalized visual retrieval raises unfamiliar-family candidate recall from 11.18\% to 17.64\% and slightly lowers overall \mapk.
+\end{enumerate}
+
+Section~\ref{sec:related-work} reviews related work. Sections~\ref{sec:problem-formulation} and~\ref{sec:data-analysis} formulate the weekly recommendation task and describe the H\&M data and preliminary analyses. Section~\ref{sec:methodology} presents candidate retrieval and familiarity-masked visual reranking, and Section~\ref{sec:evaluation} describes the evaluation protocol and reports the results. Section~\ref{sec:discussion} discusses the findings and limitations, and Section~\ref{sec:conclusion} concludes.
+
+\section{Related Work}
+\label{sec:related-work}
+\subsection{Estimating preferences from behavior and content}
+Implicit-feedback recommenders estimate preferences from recorded user--item interactions using methods such as matrix factorization and graph propagation~\cite{hu2008,bpr,lightgcn}. Sequential recommenders also use the order of those interactions to model changes in user interests~\cite{sasrec,hstu}. Visual recommenders extend these signals with information about product appearance. VBPR learns visual factors for personalized ranking, and temporal visual models account for changes in fashion preferences over time~\cite{vbpr,ups}.
+
+Pretrained encoders offer a way to represent catalog content. CLIP aligns visual and textual representations, and FashionCLIP adapts this approach to fashion products~\cite{clip,fashionclip}. MISSRec uses multimodal item representations to pretrain sequential recommenders~\cite{missrec}. We use separate FashionCLIP embeddings for catalog descriptions and photographs to measure what photos add when text and purchase history are already available.
+
+\subsection{Using signals selectively}
+MMSR adapts the order of modality fusion within an interaction sequence~\cite{mmsr}, and VisGate adjusts the weight of visual features based on the item representation and the user's current sequence context~\cite{visgate}. Repeat-aware methods apply learned gates to a different decision. RepeatNet combines predictions for previously consumed and new items in session-based recommendation, and BasketFormer uses a learned mixture for the same distinction in next-basket recommendation~\cite{repeatnet,basketformer}. TREx ranks repeat and exploratory items separately before combining them into a predicted basket~\cite{trex}.
+
+FMVR uses exact prior purchases to determine whether photo features are available to a shared reranker. The purchase indicator applies to the exact article, and product-family membership distinguishes familiar variants from unfamiliar families for evaluation. We also test a frozen score from an adaptation of VisGate as a reranking input, both with and without the photo affinities.
+
+\subsection{Evaluating ranking gains}
+Two-stage recommenders retrieve a candidate set before applying a more detailed ranking model~\cite{covington2016}. S\'anchez Rodr\'iguez et al.\ apply this design to session-based recommendations of similar fashion items at Zalando~\cite{zalando_twostage}. Next-basket evaluation shows that aggregate scores can obscure differences in performance on repeat and exploratory purchases~\cite{nextbasketreality}. We compare rerankers on identical candidate lists and report performance by purchase familiarity. A separate retrieval experiment examines how candidate coverage and final ranking change when the retrieved set expands.
+
+Chronological evaluation reduces leakage from future interactions~\cite{leakage}, and sampling items for metric computation can change model comparisons~\cite{sampled}. We score every retrieved candidate and count unretrieved purchases as misses. Observed purchases depend on exposure as well as preference~\cite{exposure}, so the offline results describe the recovery of recorded purchases.
+
+\section{Problem Formulation}
+\label{sec:problem-formulation}
+\subsection{Weekly recommendation task}
+\begin{definition}[Weekly query and targets]
+Let $t$ be the first day of a seven-day target week, and let $H_t$ contain the purchase events recorded strictly before $t$. Each event records a customer $u$, an article $i$, a day $d$, and a quantity $v$. The target set $Y_{u,t}$ contains the distinct articles purchased by $u$ on days in $[t,t+7)$. A retriever uses pre-cutoff purchase history and catalog information to produce a set $C_{u,t}$ of distinct candidate articles. The matched reranking comparisons use the same $C_{u,t}$ for every ranker. The separate retrieval experiments vary the candidate sets.
+\end{definition}
+
+\begin{center}
+\fbox{\begin{minipage}{0.91\columnwidth}
+\textbf{Prediction task.} For each $i\in C_{u,t}$, compute a real-valued score $s_{u,i,t}$ from pre-cutoff purchase history and available customer and catalog information. Return $L_{u,t}$, the first $\min(12,|C_{u,t}|)$ articles in descending score order. We evaluate with \mapk over customer-weeks with at least one target purchase. Unretrieved targets count as misses in both the overall and familiarity-specific metrics.
+\end{minipage}}
+\end{center}
+
+\subsection{Purchase familiarity}
+\begin{definition}[Purchase familiarity]
+The catalog identifies each article by its \texttt{article\_id} and groups articles into families by \texttt{product\_code}. Let $P(i)$ denote the product code of article $i$. For customer $u$ and cutoff $t$, let $A_{u,t}$ be the set of articles purchased by $u$ before $t$ and let $F_{u,t}=\{P(j):j\in A_{u,t}\}$ be the corresponding set of product families. We define familiarity as
+\begin{equation}
+f_{u,i,t} =
+\begin{cases}
+2, & i\in A_{u,t},\\
+1, & i\notin A_{u,t}\ \text{and}\ P(i)\in F_{u,t},\\
+0, & P(i)\notin F_{u,t}.
+\end{cases}
+\label{eq:familiarity}
+\end{equation}
+The values $2$, $1$, and $0$ denote exact repeats, familiar variants, and unfamiliar families, respectively. Familiarity is relative to the customer's observed purchase history and applies to all target articles, including those outside $C_{u,t}$.
+\end{definition}
+
+\subsection{History groups and demographic priors}
+Let $n_{u,t}$ be the number of cleaned purchase events for customer $u$ in $H_t$. We group customers by prior event count into $0$, $1$--$4$, and $5+$ events. A global prior estimates a shared recent content profile, and a demographic prior conditions that estimate on recorded shopper age $a_u$. Both can be combined with the customer's personal content profile.
+
+\begin{table}[t]
+\caption{Notation used in the ranking task and visual profiles.}
+\label{tab:notation}
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$u,i,t$ & Customer, article, weekly cutoff \\
+$H_t,Y_{u,t}$ & Pre-cutoff events and target articles \\
+$C_{u,t},L_{u,t}$ & Candidate set and ranked list \\
+$s_{u,i,t}$ & Reranking score \\
+$P(i)$ & Product code of article $i$ \\
+$A_{u,t},F_{u,t}$ & Prior articles and product families \\
+$n_{u,t},a_u$ & Prior event count and recorded age \\
+$f_{u,i,t}, \phi^{\mathrm{img}}_{u,i,t}$ & Familiarity and photo feature vector \\
+$e_i,r_i$ & Unit article vector and type residual \\
+$p_{u,t},g_t,m_{a,t}$ & Personal, global, and age profiles \\
+$\lambda_{u,t},\alpha$ & Personal and age weights \\
+$q_{u,t}$ & Shrunk customer profile \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Data and Analysis}
+\label{sec:data-analysis}
+\subsection{Dataset, preprocessing, and holdout splits}
+We use the H\&M Personalized Fashion Recommendations benchmark~\cite{hm}, which records 734 days of purchases from September 20, 2018, through September 22, 2020. Each purchase row records a date, customer and article identifiers, normalized price, and sales channel. The catalog provides product codes, taxonomy, color, graphical appearance, names, and descriptions. Customer records provide age where available.
+
+We store article identifiers as strings to preserve leading zeros, encode missing \texttt{FN} and \texttt{Active} flags as zero, and retain missing ages. We aggregate identical day--customer--article--price--channel rows into events with an explicit quantity. This reduces 31,788,324 purchase rows to 28,813,419 events and preserves the total number of units purchased. Cached FashionCLIP image embeddings cover 105,100 articles. For the remaining 442 articles, we use the mean image embedding for the product type, as described in Section~\ref{sec:methodology}.
+
+\begin{table}[t]
+\caption{H\&M dataset, preprocessing, and chronological evaluation coverage. The same buyer can contribute to multiple holdout weeks.}
+\label{tab:data}
+\centering
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Property & Value \\
+\midrule
+Source & H\&M Kaggle benchmark \\
+Observation window & 2018-09-20 to 2020-09-22 \\
+Raw purchase rows / aggregated events & 31,788,324 / 28,813,419 \\
+Customer records / purchasing customers & 1,371,980 / 1,362,281 \\
+Catalog articles / product families & 105,542 / 47,224 \\
+Articles with cached image embeddings & 105,100 (99.58\%) \\
+Articles with cached text embeddings & 105,542 \\
+Matched buyer-weeks / distinct buyers & 292,350 / 232,977 \\
+Training / validation / test weeks per fold & 4 / 1 / 1 \\
+Primary holdout weeks / seeds per week & 4 / 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The four primary holdouts begin on August 12, August 26, September 9, and September 16, 2020. Each fold uses four consecutive weeks for training, the next for validation, and the following week for testing. Candidate generation and transaction-based features use events strictly before each weekly cutoff. We reuse frozen article representations and treat catalog fields and recorded customer age as static snapshots.
+
+\subsection{Empirical observations shaping system design}
+\paragraph{Demand concentration and retrieval coverage.}
+Across the full observation window, the top 6.5\% of articles with recorded sales account for half of all units purchased~\cite{hm_eda}. This concentration motivates a popularity baseline. In the final holdout week, adding two visual sources to the nonvisual union increases average pool size from about 171 to 200 articles and candidate recall from 17.01\% to 18.35\% before any cap is applied. We therefore compare rerankers on identical candidate lists and run fixed-budget comparisons to assess changes to retrieval (C1). Most retrieval sources use a 30-day recent-sale filter as an availability proxy.
+
+\paragraph{Purchase history and prior estimation.}
+In the main evaluation, 21,353 buyer-weeks have no prior purchase events, and 6.3\% have one to four (Figure~\ref{fig:history}). A profile based on a few events can be dominated by a single garment or purchase occasion. We shrink personal profiles toward a shared prior and evaluate sensitivity to the choice of prior for sparse histories (C2).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{history.pdf}
+\Description{Horizontal bars show 7.3 percent of buyer-weeks with zero prior events, 6.3 percent with one to four, and 86.4 percent with at least five.}
+\caption{Pre-cutoff purchase history across the four ranking holdouts. Sparse histories motivate shrinking personal profiles toward a shared prior and evaluating performance by history size.}
+\label{fig:history}
+\end{figure}
+
+In a within-period age-prediction analysis, we average embeddings over distinct purchases from the 52 weeks before September 16, 2020, for 20,000 customers in each of five age groups (16--24, 25--34, 35--44, 45--54, and 55+). Each customer has at least five distinct purchased articles. In five-fold stratified cross-validation with multinomial logistic regression, adding photo embeddings to metadata and text increases balanced accuracy from 40.92\% to 42.07\%. In a separate sample of up to 200,000 eligible customers, age-group centroids explain 1.30\% of variation in photo profiles and 0.64\% after subtracting product-type means.
+
+The temporal test uses 20,000 training customers with purchases from September 18, 2019, through March 17, 2020, and 20,000 disjoint test customers with purchases from March 18 through September 15, 2020. Each split has 4,000 customers per age group and five recent distinct articles per customer. We fit scaling on the training profiles. The placebo averages results from five independent shuffles of image embeddings within product type and price bands defined using earlier-period quintiles, with a separate band for missing earlier prices. On later customers, real images yield 30.61\% balanced accuracy, compared with 28.73\% for shuffled images and 30.33\% for metadata and text. The increment over metadata and text is 0.285 percentage points, with a paired 95\% interval spanning zero. We therefore test the age-conditioned prior directly against a global prior in the ranking task.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{age_evidence.pdf}
+\Description{Three intervals compare adding images in cross-validation, adding images on disjoint later customers, and real versus shuffled images on the later customers. Only the middle interval crosses zero.}
+\caption{Age-prediction differences in balanced accuracy with paired 95\% bootstrap intervals. The uncertain gain from adding photos to metadata and text on later customers motivates a direct comparison of global and age-conditioned priors in the ranking task.}
+\label{fig:age-evidence}
+\end{figure}
+
+\paragraph{Product-family structure.}
+In the full-period exploratory audit, 49.9\% of the 9,644 article pairs observed together in at least 100 customer-day baskets share a product code~\cite{hm_eda}. This concentration among frequent pairs motivates evaluating exact repeats, familiar variants, and unfamiliar families separately on the same candidate lists (C3).
+
+\subsection{Data ethics and licensing}
+The competition terms permit noncommercial use, including academic research~\cite{hm_rules}. Customer identifiers are pseudonymous, age analyses are reported in aggregate, and postal codes are excluded from the ranker. The reproduction materials provide code, aggregate results, and download instructions. We withhold raw purchases, catalog photographs, customer-level predictions, and derived user profiles. The transaction record captures purchases and leaves exposure, inventory, returns, and purchase intent unobserved.
+
+\section{Methodology}
+\label{sec:methodology}
+\subsection{Framework overview}
+Figure~\ref{fig:framework} depicts the final pipeline. Stage one retrieves candidates from eight transaction and catalog sources. Stage two combines retrieval ranks, purchase and catalog statistics, and similarity in description and photo spaces. M1 sets the photo affinities to missing for exact repeats. Global content profiles supply the affinities whenever that modality is available. The controlled comparisons change the feature blocks or pooling choice within this pipeline.
+
+\begin{figure*}[t]
+\centering
+\input{figures/pipeline_tikz.tex}
+\Description{Two-stage diagram. Pre-cutoff transactions and catalog data feed eight nonvisual retrieval sources that produce a shared candidate pool. For each pair, a pre-cutoff article-ID check either sets the photo features to missing on an exact repeat or keeps them available. Shared text and behavior features reach the same LightGBM ranker on both paths. The mask is computed during training and scoring.}
+\caption{Fixed-pool evaluation and the M1 hypothesis. All compared models score the same retrieved candidates. M1 uses exact pre-cutoff article-ID familiarity to control photo feature availability while the shared feature blocks pass directly to LightGBM.}
+\label{fig:framework}
+\end{figure*}
+
+\subsection{C1. Candidate generation under turnover}
+The first source uses time decay to retrieve up to 30 articles from past purchases. Other sources retrieve 30 variants of past products and 40 neighbors from same-day co-purchases. These heuristics represent different shopping outcomes. An exact repeat keeps the article identity. A variant shares the product code, and a co-purchase neighbor may come from another category. Two collaborative sources add up to 80 item-similarity and 30 alternating least squares candidates. Popularity adds up to 60 age-neighborhood, 20 department, and 40 global candidates. These are source caps, and overlap lowers the number of unique candidates. Most sources require a recent sale. A popularity source can use a shorter window, while repeat candidates can come from older purchases.
+
+For each retained customer--article pair, source ranks and scores are recorded separately. The aggregate source count describes how many mechanisms proposed the item. We construct the matched pool from the cached union by removing rows supported only by the two visual sources, removing their score and rank columns, and recomputing the source count. This procedure keeps behavior-based age popularity identical across matched conditions. It also prevents a visual source from influencing the baseline through the presence of an item or through the number of sources that retrieved it.
+
+For the supplemental retrieval test, we combine ranks by reciprocal rank fusion~\cite{rrf}. A source contributes $1/(60+r)$ for rank $r$ and zero if the candidate is absent. Within each buyer, we sort the union by summed score and compare policies at an identical number of positions. The two visual sources start from items with recent evidence of sales, then rank them by similarity to a shrunk personal profile or to an age profile adjusted for global activity. The test gives each source equal weight in the fusion.
+
+\subsection{C2. Frozen embeddings and profile shrinkage}
+We use 512-dimensional FashionCLIP features from the image and text encoders~\cite{fashionclip}. The text input combines an article's name and description. For either modality, let $e_i$ be the normalized article vector and let $r_i$ be its normalized residual after subtracting the mean vector of its product type. We impute a missing image embedding with its type mean. This retains a coarse category signal and sets the corresponding residual to zero. The residual branch helps distinguish broad category membership from variation within a garment type. Residuals can still preserve category and price signals.
+
+For either feature space, a past event on day $d$ receives weight $\omega(d,t,v)=v/(1+(t-d)/7)$, with quantity $v$. The personal profile is a weighted average over the last 52 weeks. If the customer has no usable event in the lookback, the numerator and personal contribution are zero. Write $z_i$ for the item vector in the current branch, either $e_i$ or $r_i$. Then
+\begin{equation}
+p_{u,t}=\frac{\sum_{d\in H_{u,t}^{52}} \omega(d,t,v) z_i}{W_{u,t}},
+\qquad
+W_{u,t}=\sum_{d\in H_{u,t}^{52}} \omega(d,t,v).
+\label{eq:personal}
+\end{equation}
+Here $H_{u,t}^{52}$ denotes the customer's events in the 52-week lookback. Summations are over event tuples even when several share the same day. The global prior $g_t$ is a time-weighted average over recent events from buyers with observed age in the 28 days before the cutoff. Using that same reference population for the global and age-conditioned priors keeps the contrast focused on conditioning. The age-conditioned mean $m_{a,t}$ additionally weights each event by a Gaussian kernel of distance between its buyer's age and $a$ with width three years. Ages are clipped to the supported range of 16--99 when indexing age vectors, and an unknown customer age falls back to the global average.
+
+The final profile blends personal and cohort information:
+\begin{align}
+c_{u,t}(\alpha)&=(1-\alpha)g_t+\alpha m_{a_u,t}, \label{eq:prior}\\
+q_{u,t}(\alpha)&=\lambda_{u,t}p_{u,t}
+ +(1-\lambda_{u,t})c_{u,t}(\alpha),\label{eq:blend}\\
+\lambda_{u,t}&=W_{u,t}/(W_{u,t}+5).\label{eq:lambda}
+\end{align}
+The weight $\alpha=0$ gives the global prior, and $\alpha=1$ gives the age-conditioned version. The personal weight increases smoothly with the recency-weighted amount of history. A single purchase thus affects the profile without overriding the cohort estimate. Note that $W_{u,t}$ uses weighted events in a specific lookback, whereas the subgroup label $n_{u,t}$ is an unweighted historical event count.
+
+We compute cosine similarities of the item with the personal, cohort, and shrunk vectors, in both the original and residual spaces, for each modality. Personal similarities are missing when the personal profile is empty. A scalar records the mixing weight. Having separate features for the three affinities lets the model learn when each matters. Adding photos retains all description features and appends the comparable image features, with no changes to retrieval.
+
+\subsection{C3. Matched learning and ranking}
+A LightGBM binary classifier scores each candidate~\cite{lightgbm}. Shared inputs include past purchase counts for the article and product family, recency, price relationships, article and buyer statistics, recent popularity and trends, source ranks, and catalog codes. Ordinary age features include recorded customer age, age-related candidate popularity, and the difference from the item's recent mean buyer age. These features appear in both prior conditions. The experiment therefore measures the additional contribution of demographic conditioning in the embedding prior, given that the ordinary backbone already uses age.
+
+The classifier minimizes binary log loss on sampled training pairs. All positive pairs are retained and 10\% of negatives are sampled with a fixed run seed. Validation and holdout scoring use every retrieved candidate. We select the number of trees by validation \mapk, then order pairs by the model score within each customer-week. Because the decision uses rank, a probability correction for the training sample rate is unnecessary for producing the top twelve. We make no probability calibration claim.
+
+\paragraph{Familiarity-masked photo features.}
+Write $\phi^{\mathrm{img}}_{u,i,t}$ for the six image cosine features and the image copy of the mixing weight. M1 supplies LightGBM with the following block at every stage of the fold:
+\begin{equation}
+\widetilde{\phi}^{\mathrm{img}}_{u,i,t}=
+\begin{cases}
+(\mathrm{NaN},\ldots,\mathrm{NaN}), & f_{u,i,t}=2,\\
+\phi^{\mathrm{img}}_{u,i,t}, & f_{u,i,t}\in\{0,1\}.
+\end{cases}
+\label{eq:mask}
+\end{equation}
+LightGBM learns missing-value directions at tree splits. Descriptions, existing repeat counts, all other features, and the query labels are retained. The mask is calculated using pre-cutoff purchases for training, validation, and inference. The single model still learns from all candidate types and can use the presence of photo features. The rule requires one pre-existing repeat indicator per pair.
+
+\paragraph{Transferred sequence-gate score.}
+Our VisGate adaptation projects FashionCLIP image vectors with contrastive pretraining, learns item embeddings and a modality gate, and uses a Transformer trained on masked purchase sequences. We adapt the paper's leave-one-out setup to weekly data and freeze the model before the first LightGBM training week in each fold. The earlier validation cutoffs are July 1, July 15, July 29, and August 5 in fold order. Training uses 64 sampled negatives per batch. Early stopping uses the complete candidate lists of up to 16,000 validation buyers, with a 20-epoch cap and patience of five. One frozen score per candidate enters the common reranker. A second masked arm (M2) keeps VisGate on repeats, both visual blocks on variants, and FashionCLIP affinities on new-family pairs. This comparison measures transfer of the frozen score in this protocol.
+
+\begin{table}[t]
+\caption{Training and inference procedure for a single chronological fold. The primary evaluation uses the same candidate rows in each variant.}
+\label{tab:algorithm}
+\centering
+\begin{tabular}{@{}p{.96\columnwidth}@{}}
+\toprule
+\textbf{Algorithm 1. Familiarity-masked visual reranking} \\
+\midrule
+1. For each cutoff, build the nonvisual union from pre-cutoff transactions. \\
+2. Encode or load catalog images and descriptions. Build the personal and recent cohort profiles, and compute affinities on the union. Apply the mask in Equation~\ref{eq:mask}. \\
+3. Train on the four earlier weeks with all positives and sampled negatives. Select tree count on the next week with complete candidate lists. \\
+4. Score every pair in the subsequent target week. Return the highest-scoring twelve distinct candidates for each customer and evaluate against all their held-out articles. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Computational cost}
+Let $E$ be the number of historical events used to form profiles, $P$ the number of candidate pairs, and $D$ the embedding dimension. Each modality can accumulate cohort and personal weighted sums in $O(ED)$ time after the embeddings are cached. Scoring the similarities takes $O(PD)$ time, and tree inference is $O(PT\bar{h})$ for $T$ trees and average traversed depth $\bar{h}$. Sorting candidate lists costs $O(\sum_u |C_{u,t}|\log |C_{u,t}|)$ in the implemented evaluator. The ranker never materializes all user--catalog pairs. Embedding projection and materialization of pair features are the main additional costs of the multimodal variant. For the age-weight sweep, linearity allows each blend to reuse the personal, age, and global dot products while recomputing its exact cosine normalization.
+
+\section{Evaluation}
+\label{sec:evaluation}
+\subsection{Research questions}
+\textbf{RQ1} asks whether purchase photos carry incremental age information beyond catalog metadata and descriptions on later customers. \textbf{RQ2} asks where photos improve ranking in a fixed candidate pool, whether familiarity masking helps, and how it compares with a transferred sequence-gate score. \textbf{RQ3} asks whether age-conditioned shrinkage improves ranking for sparse histories, and how changing candidate composition and budget affects retrieval and final ranking.
+
+\subsection{Experimental protocol}
+\paragraph{Training and holdouts.}
+The four factorial holdouts begin on August 12, August 26, September 9, and September 16, 2020, and contain 71,094, 80,253, 72,019, and 68,984 buyers, respectively. The seven sparse-history holdouts add July 29, August 19, and September 2. The additional weeks provide a check beyond the four original factorial weeks, although the full study is retrospective. The rolling training and validation schedule is identical across variants within each cutoff. The primary and sensitivity studies each use seeds 0, 1, and 2 for both negative sampling and the ranker. The candidate caches and frozen embeddings are shared. Factorial seed summaries first pool the buyer-weeks for each seed, then compute the mean and sample standard deviation across the three seed-level scores. The distribution of validation-selected age weights is based on 21 week--seed combinations.
+
+\paragraph{Implementation.}
+The ranker uses LightGBM with learning rate 0.05, a maximum of 63 leaves, a minimum of 100 rows per leaf, feature and bagging fractions of 0.8, and $L_2$ regularization of 1.0. Bagging runs every iteration. The factorial experiment validates 100, 200, and 400 trees. The sparse-history specialist validates 50, 100, and 200 trees. The implementation uses Python, NumPy, pandas, Apache Parquet, and frozen FashionCLIP representations. Full ranking folds ran on Florida State University's Research Computing Center (RCC) under Slurm. We use CPU nodes in the cluster's m35 and m36 groups with 12 allocated cores per factorial job and 8 per sparse-history job. Jobs across cutoffs and seeds can run independently.
+
+\paragraph{Metrics.}
+Let $I_k=\mathbf{1}\{L_{u,t}[k]\in Y_{u,t}\}$ at rank $k$ and let missing positions have $I_k=0$. Average precision at 12 is
+\begin{equation}
+\mathrm{AP}_{u,t}@12 =
+\frac{\sum_{k=1}^{12} I_k(\sum_{j=1}^{k} I_j)/k}
+ {\min(12,|Y_{u,t}|)}.
+\label{eq:ap}
+\end{equation}
+Mean average precision at 12 (\mapk) averages this value over buyer-weeks. Recall at 12 (\rk) is the number of hits divided by $|Y_{u,t}|$. Hit rate at 12 (\hb) gives a value of one when there is at least one hit. Normalized discounted cumulative gain at 12 (\ndcg) divides $\sum_k I_k/\log_2(k+1)$ by the score from the best possible ranking of the target items~\cite{ndcg}. Recall, hit rate, and normalized discounted gain are averaged over the same buyers in the supplemental comparison. Candidate recall pools distinct target pairs and measures the share that appears anywhere in the retrieved list. It is a retrieval metric before final ranking.
+
+Balanced accuracy is the mean recall over the five age groups. Because both temporal cohorts have exactly 4,000 members per group, a customer's contribution to the accuracy difference has equal weight. We use paired customer bootstrap intervals for age prediction and ranking. For the ranking contrasts, we average each buyer-week across seeds, group the observations by customer, and then resample customers 2,000 times. This preserves repeated appearances by the same person in the sampled weeks. The reported intervals condition on the observed holdouts and estimate uncertainty under customer resampling. The separate across-seed standard deviations describe variation from retraining. Four holdouts provide limited evidence about other retail periods, and subgroup intervals are descriptive across multiple comparisons.
+
+\paragraph{Familiarity and discovery metrics.}
+We compute \mapk, recall, hit rate, and \ndcg separately by purchase type. We keep the original ranks and restrict the relevant set to purchases of that type. Each denominator includes every target of the type, including misses at retrieval. We average only over buyers with at least one target of that type. The three buyer groups overlap. We define a popularity-relative discovery hit as a top-twelve purchase from a family absent in history that also falls outside the same customer's top twelve when the same candidates are sorted by prior-week sales with article ID as the tie-breaker. We average this binary outcome over all buyer-weeks. It measures successful purchases missed by a simple popularity reference and is a proxy for discovery.
+
+\paragraph{Comparison systems.}
+The primary six-arm comparison crosses the presence and availability of FashionCLIP affinities and the VisGate score, using the global prior throughout. The age factorial instead varies the prior and the presence of photos. These ranking comparisons share the candidate pool and the ordinary age and catalog features. The supplementary retrieval comparisons vary candidate selection and use the same M1 training protocol across arms. A secondary external comparison uses prior-week popularity, a repeat-first heuristic, LightGCN, VBPR, SASRec, MISSRec, and HSTU on September 16--22. The learned reference systems use a repeat prefix and popularity fill. Their model capacities, fit windows, and availability rules differ, so they provide system context.
+
+\begin{table*}[t]
+\centering
+\caption{Matched H\&M ranking results on the shared nonvisual pool. Cells report mean $\pm$ sample standard deviation across seeds for \mapk. Each seed's pooled score weights buyer-weeks equally. Bold and underline mark the two highest means in each column. The last row compares M1 with the strongest other arm for each column.}
+\label{tab:main}
+\small
+\input{figures/routing_table.tex}
+\end{table*}
+
+\subsection{RQ1. Age signal in observed visual purchases}
+The same-period evaluation gives evidence of association. Adding photos to metadata and text improves balanced accuracy by 1.16 percentage points with paired interval $[0.92,1.39]$. Subtracting the type mean retains part of the association, which is consistent with variation beyond the coarsest garment categories. The effect is small relative to the overall variation of purchase profiles. A classifier can make use of weak average differences across many observations even when customers within each age group buy a wide range of styles.
+
+The later-period test provides a stronger check of incremental evidence. Real images outperform the shuffled images by 1.88 points, with interval $[1.36,2.40]$. The difference from metadata plus text is 0.285 points, with interval \ci{-0.290}{0.875}. The latter comparison is the relevant test when the system already knows a product description. It also illustrates why a permutation reference should accompany a strong predictive baseline. Shuffled features can increase estimation noise, so the gap to a shuffle does not by itself establish an improvement over omitting images. The age-classification cohorts represent active buyers with five or more observed articles. Preference among customers with no purchase history remains an open question.
+
+\subsection{RQ2. Visual value and familiarity masking}
+\paragraph{Overall ranking.}
+Photos give a 0.82\% relative gain in pooled \mapk. The absolute gain is 0.000265, with a 95\% confidence interval (CI) of \ci{0.000154}{0.000371}, and the gain is positive in all four week means. M1 reaches 0.032684 (Table~\ref{tab:main}). It gains 0.000148 over ungated photos (0.46\%), with a CI of \ci{0.000060}{0.000239}. Compared with text and behavior alone, the gain is 0.000414 (1.28\%), with a CI of \ci{0.000308}{0.000526}. M1 beats ungated photos in ten of twelve week--seed runs and in three of four week means. Its mean is lower by 0.000016 in the final week. Candidates and labels are held fixed, so the changes reflect how the models order retrieved articles.
+
+The transferred VisGate score yields 0.032261 versus 0.032270 for the backbone. The CI for the difference of $-0.000009$ runs from $-0.000102$ to 0.000086. The ungated hybrid scores 0.032483. M2 raises that to 0.032597, a difference of 0.000114. Its CI is \ci{0.000012}{0.000218}. M1 exceeds M2 by 0.000087 (CI \ci{0.000005}{0.000170}).
+
+A final-week comparison in Table~\ref{tab:baselines} shows why purchase history matters. Adding a repeat prefix to prior-week popularity raises \mapk from 0.00875 to 0.02576. The strongest saved learned reference, HSTU with a repeat prefix, reaches 0.02639. These systems differ in retrieval and ranking, so the controlled image effect comes from Table~\ref{tab:main}.
+
+\begin{table}[t]
+\centering
+\caption{System context on September 16--22, 2020, for 68,984 buyers. $+$R indicates a repeat prefix. The shared reranker row shows the ungated three-seed mean. Dashes mark unarchived metrics.}
+\label{tab:baselines}
+\small
+\input{figures/baseline_table.tex}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\input{figures/mode_audit_tikz.tex}
+\Description{Panel A is a forest plot with two changes in MAP at twelve for each of three purchase modes. For exact repeats, ungated photos lower MAP relative to text, and the interval for M1 versus ungated photos crosses zero. The M1 intervals are positive for familiar variants and new families. Panel B shows the photo split share rising from 7.52 to 9.71 percent and the matched new-family photo TreeSHAP margin rising from 0.100 to 0.112.}
+\caption{Ranking changes by purchase mode and a photo feature audit on H\&M. A shows absolute MAP@12 differences with 95\% paired customer-bootstrap intervals. Each mode includes buyer-weeks with at least one target purchase of that type. B summarizes photo feature use in the fitted models. Split share averages fold--seed fits. The TreeSHAP margin compares photo contributions to raw scores for matched purchased and unpurchased new-family candidates. These model summaries are descriptive.}
+\label{fig:mode-audit}
+\end{figure*}
+
+\paragraph{Which purchases benefit.}
+Figure~\ref{fig:mode-audit}A and Table~\ref{tab:familiarity} show the trade-off hidden by pooled \mapk. Ungated photos improve new-family \mapk by 7.3\% relative to the text backbone in all twelve runs. New-family recall rises by 4.8\% and \ndcg by 6.2\%, while photos lower exact-repeat \mapk by 0.002150. M1 further improves familiar-variant \mapk by 0.001022 (\ci{0.000482}{0.001595}) and new-family \mapk by 0.000086 (\ci{0.000044}{0.000127}) versus ungated photos. Its exact-repeat difference of $+0.000468$ is uncertain (\ci{-0.000708}{0.001610}), and the exact-repeat score remains below the text backbone. New-family hit rate rises from 4.953\% to 4.991\% with M1, an improvement of 0.038 percentage points (\ci{0.011}{0.063}). Popularity-relative discovery rises from 3.563\% to 3.589\%, or 0.025 points (\ci{0.003}{0.046}).
+
+\begin{table}[t]
+\centering
+\caption{Candidate recall and ranking by purchase familiarity. Candidate recall pools relevant article pairs. The ranking columns show \mapk within each row's eligible buyer-weeks. New-family hit rate is conditional on a new-family target. Popularity-relative discovery uses all 292,350 buyer-weeks.}
+\label{tab:familiarity}
+\small
+\input{figures/familiarity_table.tex}
+\end{table}
+
+\paragraph{Where the discovery effect is reliable.}
+For ungated photos, the new-family hit-rate improvement over text is 0.292 percentage points for buyers with at least five historical events (\ci{0.246}{0.337}). The effect is uncertain among buyers with fewer prior events. Among recently sold articles, new-family candidate recall is 17.90\% in the top sales decile and 0.85\% in the bottom half. The ungated photo gain in new-family hit rate is 0.287 points for the top decile and 0.013 points for the bottom half. Overall, 93.3\% of retrieved new-family purchases fall in that top decile. Thus much of the observed discovery occurs among articles that already sell well at the population level.
+
+\paragraph{Training and the scoring-only ablation.}
+Masking the already-trained ungated model at scoring time gives pooled \mapk of 0.031956, a decrease of 0.000579 (\ci{-0.000687}{-0.000472}) in all twelve runs. Its new-family \mapk of 0.005432 is close to that of M1, but exact-repeat \mapk drops to 0.358998. Training with the mask matters for the net ranking benefit across purchase types. In Figure~\ref{fig:mode-audit}B, the photo block accounts for 7.52\% of splits in the ungated model and 9.71\% under M1. Within each fold and purchase type, we match up to 1,200 purchases to unpurchased candidates from the same buyer and sum TreeSHAP contributions by feature block~\cite{treeshap}. The photo block's mean purchased-minus-unpurchased raw-score margin for new families increases from 0.100 to 0.112. These shifts describe how the trained models use the block. A specific split-threshold mechanism remains untested.
+
+\paragraph{Reranker sensitivity.}
+We compared LightGBM with TabM~\cite{tabm} on the September 16--22 holdout using the same candidate lists, feature blocks, training weeks, and three negative-sampling seeds. For each seed we trained TabM with ungated and M1 photo features. We encoded categorical features and standardized continuous features using training data, with an explicit missingness indicator for each continuous feature. TabM used a 16-member ensemble with three width-128 blocks. We trained with pointwise binary cross-entropy, selected the checkpoint by validation \mapk, and ranked by the mean predicted purchase probability across ensemble members.
+
+LightGBM scored higher in all three seeds under both photo policies (Table~\ref{tab:reranker-sensitivity}). The mean gap for M1 was 0.000464. Masking raised mean TabM \mapk by 0.000064, with improvements in two seeds and one paired 95\% buyer-bootstrap interval above zero. LightGBM itself was slightly higher with ungated photos on this particular week, by 0.000016 on average, despite the four-week advantage for M1. These comparisons support retaining LightGBM and leave the effect of masking with TabM across weeks uncertain.
+
+\begin{table}[t]
+\centering
+\caption{Reranker comparison on the September 16--22 holdout. Cells give the mean \mapk and sample standard deviation across three seeds, for the same 68,984 buyers and 11,786,399 candidate pairs per seed.}
+\label{tab:reranker-sensitivity}
+\small
+\input{figures/tabm_table.tex}
+\end{table}
+
+\paragraph{What the photo signal encodes.}
+In a separate analysis of ungated photos, we use FashionCLIP prompt pairs to define lightness and pattern directions, validated against catalog annotations within garment types (macro AUC 0.972 and 0.925). We compare article positions on each type-centered direction to the customer's recency-weighted profile. Among 41,739 retrieved purchased pairs on the two later weeks, a one-standard-deviation increase in match corresponds to 9.0\% and 6.5\% better rank position, respectively, after adjusting for baseline rank, recent sales, price, history, and description affinity. Removing the lightness direction before refitting reduces the new-family \mapk gain over text from 0.000543 to 0.000442, a drop of 0.000101 (\ci{0.000040}{0.000165}). Removing an energy-matched random direction gives an uncertain change. This shows ranking reliance on information along the probed direction in the ungated model. It leaves open how individual customers respond to those attributes.
+
+\paragraph{Age conditioning.}
+The matched factorial in Table~\ref{tab:age-factorial} replaces the global prior with an age-conditioned prior under both modalities. In the multimodal arm, the difference is $-0.000063$, with a CI of \ci{-0.000137}{0.000011}. The CI for the age-by-photo interaction of $-0.000067$ is \ci{-0.000167}{0.000034}. Among buyers with one to four prior events the age-conditioned multimodal prior gives $+0.000057$ (\ci{-0.000237}{0.000357}). These estimates concern the additional prior given that ordinary age features are shared.
+
+\begin{table*}[t]
+\centering
+\caption{Prior and modality factorial on the same H\&M pool. Cells report \mapk means and sample standard deviations over the three seeds. Buyers are weighted equally within each seed's pooled estimate.}
+\label{tab:age-factorial}
+\small
+\input{figures/factorial_table.tex}
+\end{table*}
+
+\subsection{RQ3. Prior weight and retrieval budget}
+\paragraph{Age-weight sensitivity.}
+We test $\alpha\in\{0,0.25,0.50,0.75,1\}$ in a specialist trained on buyer-weeks with one to four prior events, keeping the candidate protocol fixed. All five values are evaluated retrospectively for sensitivity, and the tuned policy chooses one value per fold and seed entirely on the preceding validation week. The validation choices use the full range from 0 to 1. The resulting mean is $0.036721\pm0.000274$ versus $0.036718\pm0.000383$ at $\alpha=0$. The difference of approximately $+0.000003$ has paired interval \ci{-0.000218}{0.000230} over 33,581 sparse-history buyer-weeks. The held-out performances of all five fixed weights are close relative to seed variation (Figure~\ref{fig:weight}). The fixed weight with the best inspected holdout mean, 0.75, is a retrospective result.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{weight_sensitivity.pdf}
+\Description{Across five fixed age weights, mean MAP at twelve is near 0.037. Across-seed error bars overlap and the tuned horizontal line lies near the zero-weight point.}
+\caption{Age-weight sensitivity among H\&M buyers with 1--4 prior events on seven holdouts. Each point is a fixed-weight mean \mapk, with one across-seed standard deviation. The horizontal line is the mean of the policy that selects the weight on each fold's preceding validation week.}
+\label{fig:weight}
+\end{figure}
+
+We also compare two practical routing policies on the four weeks for which the all-history model is available. The hard gate uses the original age-conditioned multimodal ranker for one-to-four buyers and the global multimodal ranker for everyone else. Its overall gain is $+0.000004$ with interval \ci{-0.000017}{0.000023}. The tuned specialist gate scores those same sparse buyers with the cohort-specific ranker and leaves the rest on the global model. It reduces overall \mapk by 0.000100, with interval \ci{-0.000145}{-0.000057}. Changing the training population can remove useful signal from other buyers. The matched routing comparison tests the full consequence of that policy and motivates keeping the global ranker as the default.
+
+\paragraph{Visual retrieval at equal budget.}
+Table~\ref{tab:retrieval} pools distinct target pairs over the last three test weeks. The base list and the expanded visual list are shortened to the same number of positions per buyer. At the 100-candidate cap, adding both visual sources lowers candidate recall from 12.60\% to 12.36\%. Degradation is smaller at the 170 cap. A visual candidate source can contribute relevant articles in a larger union and also displace relevant articles when the list has a fixed length. Under equal-weight fusion, the nonvisual pool is the preferred starting point.
+
+\begin{table}[t]
+\centering
+\caption{Fixed-budget retrieval on three H\&M holdout weeks (679,712 target pairs). Policies spend the same positions per buyer under each cap. Values are pooled candidate recall (\%, higher is better).}
+\label{tab:retrieval}
+\input{figures/retrieval_table.tex}
+\end{table}
+
+\paragraph{Discovery quota sensitivity.}
+We test reserving slots for visual neighbors from new families under the same 170-position limit, preserving the base list length when it is shorter. The first two weeks select a quota of five positions. On the two later weeks, this policy retrieves 882 additional new-family purchases and displaces 895. It also loses 116 familiar purchases. Overall candidate recall falls from 15.645\% to 15.616\%, a change of $-0.029$ percentage points (\ci{-0.049}{-0.010}). The evaluated quota therefore provides no evidence of increasing new-family coverage at this budget.
+
+\paragraph{Seasonal sensitivity.}
+Calendar-aligned visual changes a year apart have aggregate cosine similarity of 0.217 versus 0.007 under the comparison shifts. Adding previous-year seasonal features lowers point estimates in six ranking windows, with intervals that span zero. Recent transaction and trend features remain the shared default.
+
+\subsection{RQ3. Retrieval expansion and final ranking}
+\label{sec:retrieval-expansion}
+Unfamiliar families account for a majority of observed purchases in 90.2\% of buyer-weeks and in 89.0\% of buyer-weeks with at least five prior events. Across the two September weeks, the capped nonvisual lists already allocate about 80\% of their positions to unfamiliar-family candidates. These counts motivate testing changes in the choice of unfamiliar articles as well as changes in the total budget. Table~\ref{tab:stage-one} reports the follow-up experiments on 141,003 buyer-weeks with 441,638 distinct purchase pairs, of which 402,229 are from unfamiliar families. Each pool uses the same four-week training window, preceding validation week, three negative-sampling and training seeds, and M1 features as the corresponding ranking fold. We refit M1 for each policy, select 100, 200, or 400 trees on validation, and score the complete held-out lists. Retrieval weights use weeks beginning August 19, August 26, and September 2. The follow-up comparisons reuse previously studied September holdouts.
+
+\begin{table*}[t]
+\centering
+\caption{Stage-one policies on the September 9 and September 16 holdouts. Recall is the percentage of purchase pairs in the retrieved pool. New-family \mapk is computed at the final ranks for the 133,407 buyer-weeks with an unfamiliar-family purchase. Ranking columns average three M1 seeds. Compare changes within each block. The uncapped original pool and the tuned compact pool also serve as archived references for the follow-up experiments.}
+\label{tab:stage-one}
+\small
+\input{figures/stage_one_table.tex}
+\end{table*}
+
+\paragraph{Tuning source weights at the same budget.}
+We screen 21 weighted reciprocal-rank policies using candidate recall. Each grouping applies common weights to repeat and variant retrieval, collaborative sources, or popularity sources, and gives the visual sources separate weights. The selected policy multiplies the three popularity sources by 1.5, weights visual neighbors by 0.5, excludes the age-conditioned visual trend source, and leaves the other sources at one. Both arms use the same list length for each buyer, capped at 170. Tuning retrieves 1,401 more purchases across the two holdouts, including a net gain of 1,449 unfamiliar-family pairs. Overall candidate recall rises from 15.64\% to 15.96\%, while \mapk changes by $+0.000048$ (\ci{-0.000075}{0.000177}). The archived uncapped original pool scores 0.035430 at a larger mean budget.
+
+\paragraph{Photo affinity with familiar slots fixed.}
+We preserve every familiar item and each buyer's candidate count from the tuned compact pool. We fill the remaining slots from the same proposal cache using a prior-week popularity rank, then add the co-purchase rank, then add a rank by cosine similarity between the article residual and the buyer's time-weighted residual photo profile. We fix a missing rank's contribution at zero. The latter two signals receive weights of 0.25 from the earlier candidate-recall screen, with each arm retaining its designated signals. Adding photos to popularity and co-purchase increases unfamiliar-family \mapk by 0.000141 (\ci{0.000066}{0.000215}) and wins five of six fold--seed runs. It also improves unfamiliar-family \mapk over popularity alone by 0.000112 (\ci{0.000036}{0.000185}), with similar candidate recall. This comparison isolates how photo affinity fills the unfamiliar slots within the shared proposal cache.
+
+\paragraph{Increasing the budget and diversifying the unfamiliar slots.}
+We enlarge that cache with the 1,000 prior-week global bestsellers. Both budgets keep the same familiar items from the tuned compact pool, and all 170 items from the smaller popularity-plus-photo list enter the larger list. We use the preceding photo weight of 0.25. For the personalized variant, we add a fixed preference for departments that appear in the buyer's history. We divide each department's time-weighted purchase count by the highest count for that buyer and multiply by $0.15/60$. We give priority to at most two variants per unfamiliar product family and fill any positions left over in score order.
+
+The 250-candidate lists recover 20,336 additional purchases from unfamiliar families. On average, 1,063 reach the top twelve per seed. Unfamiliar-family \mapk rises by 0.000520 (\ci{0.000418}{0.000624}). At the larger budget, the department and family rules raise the mean number of distinct unfamiliar families from 155 to 175. They raise unfamiliar-family \mapk by a further 0.000213 (\ci{0.000115}{0.000313}). Together, these changes raise unfamiliar-family \mapk by 12.6\% over the 170-candidate arm. The overall gain is 0.000376 (\ci{0.000208}{0.000542}). Both measures remain close to those of the tuned compact pool.
+
+\paragraph{Protecting the entire tuned core at 250 candidates.}
+Both arms preserve the full tuned compact pool, including its unfamiliar candidates, and fill to 250 with unfamiliar articles from the same expanded proposal union. The control uses tuned source weights with the longer global popularity list. The hybrid uses popularity, residual photo affinity, and department preference. Its family rule counts items in the protected core before assigning additional slots. The hybrid retrieves a net 2,884 more unfamiliar-family pairs than the equal-budget control, increasing unfamiliar-family recall by 0.717 percentage points (\ci{0.656}{0.779}). Its unfamiliar-family \mapk difference is $-0.000054$ (\ci{-0.000144}{0.000036}). Overall \mapk differs by $-0.000007$ (\ci{-0.000147}{0.000127}).
+
+Averaged across seeds and summed over the two holdouts, the hybrid moves 489 newly retrieved purchases into the top twelve while displacing 147 purchases that had been there. Among purchases retrieved by both arms, about 331 more leave the top twelve than enter it, nearly offsetting the gain. Relative to the compact core alone, the hybrid raises unfamiliar-family recall from 11.18\% to 17.64\% and lowers overall \mapk by 0.000236 (\ci{-0.000396}{-0.000082}).
+
+\subsection{Efficiency and a retrieval failure mode}
+Table~\ref{tab:cost} shows elapsed time and peak resident memory from completed RCC batch jobs. The routing jobs fit four models, covering M1, M2, the ungated hybrid, and VisGate alone, and reuse the archived text and ungated photo results. They read the frozen VisGate candidate scores from cache. Factorial jobs fit four models, and sparse-history jobs fit five on the eligible subset. The figures include feature construction, validation, and scoring. Candidate-cache construction, image encoding, VisGate pretraining and score export, and queue time fall outside the timing boundary. The jobs use different inputs and workloads, so the timings establish resource needs for each experiment. M1's additional feature operation visits each pair once and leaves the inference complexity unchanged.
+
+\begin{table}[t]
+\centering
+\caption{RCC resources for the matched ranking studies. Values are medians and ranges across completed fold--seed batch jobs. Memory is peak resident memory from Slurm.}
+\label{tab:cost}
+\small
+\input{figures/cost_table.tex}
+\end{table}
+
+In the nested budget experiment in Section~\ref{sec:retrieval-expansion}, the three matched runs with 400 trees at both budgets require 1.50--1.54 times as long to score 250 candidates as 170. Scoring jobs used 16 allocated RCC CPU cores. This interval is the range of observed time ratios for applying the M1 feature mask and predicting from precomputed features. Candidate generation, feature preparation, and metric calculation fall outside these measurements.
+
+A retrieval failure occurs even if the ranker orders every candidate correctly. In the final H\&M test week, only 24,556 of 68,984 buyers have any purchased article in the nonvisual pool. For the other 44,428 buyers, all matched rankers receive identical zero average precision. The candidate-constrained oracle hit rate is therefore 35.6\%, even before considering whether a relevant item could be placed above alternatives. To interpret this failure, consider an article first sold in the target week. It has no purchase record in the item vocabulary or recent-sale whitelist at the cutoff, so the backbone cannot offer it to the ranker. The model similarly cannot recover a listed but unretrieved article. Both visual rerankers address the ordering of articles already retrieved. A catalog-availability source that can offer truly new but available products would address a separate failure class.
+
+\section{Discussion and Limitations}
+\label{sec:discussion}
+\paragraph{Where visuals help.}
+Photo affinities improve the placement of variants and new-family purchases, while exact repeats are ranked best by strong behavioral signals. M1 narrows photo feature availability using a catalog-independent repeat test on article IDs and improves pooled precision in this setting. The scoring-only result establishes the need to fit the mask with the model for the observed overall gain. The attribution study describes the resulting changes in the model's use of visual features. The concept study, conducted with ungated photos, identifies appearance information along lightness and pattern directions. The later-period age test and sparse-history sweep provide weak evidence for adding age-specific visual priors to a model that already has ordinary age features.
+
+\paragraph{Coverage and ranking.}
+In the original four-week pool, 89.3\% of unfamiliar-family purchases are missed in retrieval, and most retrieved unfamiliar-family targets have high recent sales. Increasing the budget recovers additional purchases, and the protected-core comparison shows that refitting M1 on the new list also changes the order of shared candidates. Ranking quality therefore needs its own evaluation whenever the retrieved mix changes. In the protected-core comparison, the compact pool gives the highest overall \mapk and avoids scoring the extra rows.
+
+\paragraph{Uncertainty and exposure.}
+The study observes one retailer during a short 2020 period. The same holdouts informed the familiarity mask, and the two September weeks were reused in the retrieval analysis. The bootstrap intervals quantify variation across customers conditional on those weeks. Confirmation on a fresh period would test whether these findings transfer. Several absolute gains are small, and subgroup estimates are descriptive. Transaction logs omit impressions, inventory, returns, and customer judgments, so the discovery proxy measures purchases under observed exposure. Its interpretation as novelty to a shopper depends on the completeness of the purchase history.
+
+\paragraph{Reproducibility and extensions.}
+The archived source and aggregate results rebuild the report. Original FashionCLIP checkpoint and extraction metadata are incomplete for the backbone caches, which constrains exact regeneration from raw assets. The adaptation of VisGate uses a different task and training schedule from the original evaluation. Comparing both models on a later retail dataset with availability and impressions would broaden the evidence and clarify whether the observed gains transfer to another assortment. The retrieval results motivate testing availability-based sources under the same candidate budget.
+
+\section{Conclusion}
+\label{sec:conclusion}
+Familiarity-masked visual reranking reaches 0.032684 \mapk on four chronological H\&M holdouts, a gain of 1.28\% over the text and behavior backbone and 0.46\% over ungated photos. The added gain is concentrated in familiar variants and new families, and the global prior remains a strong default given the uncertain age effects. In a separate two-week study, adding personalized unfamiliar-family candidates to the tuned compact pool increased unfamiliar-family recall by 6.46 percentage points, while the compact pool retained higher overall \mapk. These results support familiarity-aware reranking on the shared pool and motivate evaluating future retrieval changes by both candidate coverage and the ranking of the final twelve articles.
+
+\balance
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+\end{document}
